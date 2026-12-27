@@ -79,7 +79,7 @@ fun MadeIt(id: String, r: Recipe, startTimes: Double, choices: Map<Int, Choice>,
                     store.act(null) { x ->
                         val (after, changes) = cook(x, id, uses)
                         val out = changes.filter { it.text == "used up" }.map { store.book[it.food]?.name?.lowercase() ?: it.label }.distinct()
-                        said = if (out.isEmpty()) "Took out ${uses.size}" else "Took out ${uses.size}. Used up: ${out.take(3).joinToString(", ")}" + if (out.size > 3) " and ${out.size - 3} more" else ""
+                        said = "Took out ${uses.size} ${if (uses.size == 1) "thing" else "things"}" + if (out.isEmpty()) "" else ". Used up: ${out.take(3).joinToString(", ")}" + if (out.size > 3) " and ${out.size - 3} more" else ""
                         if (left > 0) leftovers(after, r.title, left.toDouble(), id) else after
                     }
                     store.tell(said)
