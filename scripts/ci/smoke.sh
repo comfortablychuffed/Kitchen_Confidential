@@ -76,8 +76,8 @@ sees "Kitchen" || { sleep 15; dump; }
 sees "Kitchen" || { warn "The app never came up: $(texts 10)"; adb logcat -d | tail -200; exit 0; }
 tap "Open a setup file" 1 5
 dump
-sees "setup.csv" || { tap "Show roots" 1 2; tap "^Downloads?$" 1 3; }
-tap "setup.csv" 1 5
+sees "^setup.csv$" || { tap "Show roots" 1 2; tap "^Downloads?$" 1 3; }
+tap "^setup.csv$" 1 5
 shot 02-setup-file
 dump
 note "Setup file: $(texts 8)"
@@ -86,6 +86,7 @@ shot 03-kitchen
 dump
 note "Kitchen: $(texts 24)"
 alive "the setup file"
+sees "Ground turkey|Leftovers|Produce" || { warn "The kitchen didn't fill"; GIVEUP=1; }
 
 # ---- one item --------------------------------------------------------------------------------------
 tap "^Ground turkey$" 1 3
