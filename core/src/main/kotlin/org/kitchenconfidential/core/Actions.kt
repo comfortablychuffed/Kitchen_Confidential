@@ -178,18 +178,21 @@ class Actions(val book: FoodBook, val today: Int, private val newId: () -> Strin
     // ---- what to buy -------------------------------------------------------------------------
 
     /** How often a food is bought and what became of it lately. */
-    private class Habit(val buys: Int, val recent: Int, val used: Int, val tossed: Int, val every: Int?)
+    private class Habit(val buys: Int, val recent: Int, val used: Int, val tossed: Int, val every: Int?, val lastUsed: Int)
 
     private fun habits(k: Kitchen): Map<String, Habit> {
         val by = k.events.filter { it.day > today - 180 }.groupBy { it.food }
         return by.mapValues { (_, l) ->
             val days = l.filter { it.what == What.BUY }.map { it.day }.distinct().sorted()
             val gaps = days.zipWithNext { a, b -> b - a }
-            Habit(days.size, days.count { it > today - 60 }, l.count { it.what == What.USE }, l.count { it.what == What.TOSS }, if (gaps.isEmpty()) null else gaps.sum() / gaps.size)
+            Habit(days.size, days.count { it > today - 60 }, l.count { it.what == What.USE }, l.count { it.what == What.TOSS }, if (gaps.isEmpty()) null else gaps.sum() / gaps.size, l.filter { it.what == What.USE }.maxOfOrNull { it.day } ?: 0)
         }
     }
 
-    /** Low or out: things marked "keep on hand", and things bought often. Not what mostly gets thrown out. */
+    /**
+     * Low or out: things marked "keep on hand", things bought often, and everyday foods (the ones
+     * on the setup checklist) for three weeks after they run out. Not what mostly gets thrown out.
+     */
     fun low(k: Kitchen): List<Low> {
         val h = habits(k)
         val onList = k.groceries.filter { !it.done }.mapNotNull { it.food }.toSet()
@@ -201,15 +204,15 @@ class Actions(val book: FoodBook, val today: Int, private val newId: () -> Strin
             val x = h[key]
             val keep = key in k.keep
             val often = x != null && (x.buys >= 3 || x.recent >= 2)
-            if (!keep && !often) continue
+            if (!keep && !often && !(f.common && x != null)) continue
             if (!keep && x != null && x.tossed > 0 && x.tossed * 2 >= x.tossed + x.used) continue
             val here = k.packs.filter { key in book.line(it.food) && !it.meal }
             val full = here.sumOf { it.left }
-            val why = if (keep) "you keep this on hand" else x?.every?.let { "you buy it about every ${days(it)}" } ?: "you buy this often"
+            val why = if (keep) "you keep this on hand" else if (!often) null else x?.every?.let { "you buy it about every ${days(it)}" } ?: "you buy this often"
+            val few = full <= 0.3 || (f.pieces.containsKey("each") && here.isNotEmpty() && here.all { it.amt.u == U.EACH } && here.first().size.n > 1 && here.sumOf { it.amt.n } <= max(1.0, (here.first().size.n * 0.25)))
             when {
-                here.isEmpty() -> out.add(Low(key, f.name, "Out; $why", true))
-                full <= 0.3 -> out.add(Low(key, f.name, "Running low; $why", false))
-                f.pieces.containsKey("each") && here.all { it.amt.u == U.EACH } && here.sumOf { it.amt.n } <= max(1.0, (here.first().size.n * 0.25)) -> out.add(Low(key, f.name, "Running low; $why", false))
+                here.isEmpty() -> if (why != null) out.add(Low(key, f.name, "Out; $why", true)) else if (x!!.lastUsed > today - 21) out.add(Low(key, f.name, "Ran out ${Days.near(x.lastUsed, today)}", true))
+                few -> out.add(Low(key, f.name, "Running low" + if (why == null) "" else "; $why", false))
             }
         }
         return out.sortedWith(compareBy({ !it.out }, { it.name }))

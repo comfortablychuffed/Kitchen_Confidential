@@ -156,6 +156,11 @@ class SwapTest {
         val buttermilk = m.take(m.check(Need("buttermilk", listOf("buttermilk"), Amt(1.0, U.CUP))))
         assertEquals("milk", buttermilk[0].food)
         assertTrue(buttermilk[0].amt.toString(), buttermilk[0].amt!!.let { it.u == U.CUP && it.n in 0.8..1.1 })
+        // Counted things come out whole.
+        val cut = Actions(book, 100).add(Kitchen(), NewPack("chicken-thigh", "Thighs", Amt(3.0, U.LB)))
+        val m2 = Matcher(book, Core.swaps, Stock(book, cut.packs, emptySet(), 100), Avoid())
+        val thighs = m2.take(m2.check(Need("chicken cutlets", listOf("chicken-breast"), Amt(4.0, U.EACH)))).single().amt!!
+        assertEquals(thighs.toString(), Math.rint(thighs.n), thighs.n, 0.0)
         // As written, and nothing for what isn't there.
         assertEquals(listOf(Taken("onion", Amt(1.0, U.EACH))), m.take(m.check(Need("onion", listOf("onion"), Amt(2.0, U.EACH))), 0.5))
         assertEquals(emptyList<Taken>(), m.take(m.check(Need("shrimp", listOf("shrimp"), Amt(1.0, U.LB))), swap = null))

@@ -206,7 +206,9 @@ class Recipes(private val store: Store) {
         val q = StringBuilder("https://recipes.cooklang.org/api/search?locale=en&limit=24&page=$page&q=").append(Net.esc(words))
         if (with.isNotEmpty()) q.append("&include_ingredients=").append(Net.esc(with.joinToString(",")))
         val m = Json.map(String(Net.get(q.toString())))
-        m.maps("results").mapNotNull { it.num("id")?.toLong() } to (m["pagination"].asMap()?.int("total") ?: 0)
+        val ids = m.maps("results").mapNotNull { it.num("id")?.toLong() }
+        Logs.add("online", "\"$words\" ${with.joinToString()}: ${ids.size} of ${m["pagination"].asMap()?.int("total")} from the Cooklang index: ${ids.firstOrNull()}")
+        ids to (m["pagination"].asMap()?.int("total") ?: 0)
     }
 
     suspend fun found(id: Long): Found? = withContext(Dispatchers.IO) {

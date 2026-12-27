@@ -131,7 +131,7 @@ object Num {
 
     /** The number a text starts with: low, high (the same when it isn't a range) and what follows. */
     fun read(text: String): Triple<Double, Double, String>? {
-        val s = text.trimStart()
+        val s = plain(text).trimStart()
         val m = lead.find(s)
         if (m != null) {
             val lo = one(m.groupValues[1]) ?: return null

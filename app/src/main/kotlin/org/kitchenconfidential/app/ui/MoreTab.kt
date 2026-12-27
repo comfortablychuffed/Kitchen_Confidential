@@ -198,7 +198,7 @@ fun AlertsPage(onBack: () -> Unit) {
         Section("Weekly review")
         Pick(DayOfWeek.entries, DayOfWeek.of(k.settings.reviewDay), { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }) { d -> set { it.copy(reviewDay = d.value) } }
         Item("Time", clock(k.settings.reviewAt), onClick = { time = 2 })
-        if (on) TextButton({ Alerts.daily(store); if (store.actions().summary(store.kitchen.value) == null) store.say("There's nothing to say today, so there'd be no reminder") }) { Text("Show today's now") }
+        if (on) TextButton({ Alerts.daily(store, again = true); if (store.actions().summary(store.kitchen.value) == null) store.say("There's nothing to say today, so there'd be no reminder") }) { Text("Show today's now") }
     }
     if (time > 0) {
         val at = if (time == 1) k.settings.alertAt else k.settings.reviewAt

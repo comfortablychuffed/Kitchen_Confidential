@@ -150,6 +150,21 @@ class KitchenTest {
         assertEquals(4, act.check(b, b.groceries[0].id).packs.size)
     }
 
+    @Test fun everydayFoodsAreSuggestedWhenLow() {
+        // Bought once: paprika is on the checklist, plantains aren't.
+        var k = add(add(Kitchen(), "paprika", Amt(2.0, U.OZ)), "plantain", Amt(2.0, U.EACH))
+        assertEquals(emptyList<Low>(), act.low(k))
+        k = act.setLeft(act.setLeft(k, k.packs[0].id, 0.5), k.packs[1].id, 1.0)
+        assertEquals(listOf("paprika"), act.low(k).map { it.food })
+        assertEquals("Running low", act.low(k)[0].reason)
+        k = act.usedUp(act.usedUp(k, k.packs[0].id), k.packs[1].id)
+        assertEquals("Ran out today", act.low(k).single().reason)
+        assertEquals("Ran out 5 days ago", at(today + 5).low(k).single().reason)
+        assertEquals(emptyList<Low>(), at(today + 30).low(k))
+        // One of a thing that's sold one at a time isn't "low".
+        assertEquals(emptyList<Low>(), act.low(add(Kitchen(), "cabbage", Amt(1.0, U.EACH))))
+    }
+
     @Test fun checkedOffThenScanned() {
         val a = act
         var k = a.need(Kitchen(), "Milk")

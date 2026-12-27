@@ -21,6 +21,8 @@ class ReadingTest {
         assertEquals(3.0, Num.read("2-3 cloves")!!.second, 1e-9)
         assertEquals(12.0, Num.read("a dozen eggs")!!.first, 1e-9)
         assertNull(Num.read("half and half"))
+        assertEquals(0.5, Num.read("½")!!.first, 0.0)
+        assertEquals(1.5, Num.read("1½")!!.first, 0.0)
         assertEquals("1½", Num.show(1.5))
         assertEquals("⅓", Num.show(0.33))
         assertEquals("2.4", Num.show(2.43))

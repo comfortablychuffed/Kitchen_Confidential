@@ -97,6 +97,13 @@ back 2
 tap "^Use soon" 1 2
 shot 06-soon
 tap "^Use soon" 1 2
+tap "Add by hand" 1 2
+field "bananas"
+shot 06b-add-find
+tap "Bananas" 1 2
+back 1
+shot 06c-add
+tap "^Add$" -1 3
 
 # ---- scanning: the camera is a test picture here, so the numbers are typed ---------------------------
 tap "^Scan$" 1 6
@@ -125,6 +132,9 @@ adb shell input tap 400 1100; sleep 4
 shot 12-recipe
 dump
 note "A recipe: $(texts 30)"
+tap "^Use .* instead$" 1 2
+shot 12b-swap
+back 2
 down; shot 13-recipe-more; down; down; shot 14-recipe-steps
 tap "^Made it$" -1 3
 tap "Change the amount" 1 1
@@ -147,9 +157,20 @@ field "2 lb ground beef"
 shot 18-groceries-typing
 adb shell input keyevent KEYCODE_ENTER; sleep 2
 back 1
+adb shell input tap 100 480; sleep 3
 shot 19-groceries
 dump
 note "Groceries: $(texts 24)"
+tap "^More$" -1 3
+tap "^The basics$" 1 3
+tap "^Allspice$|^Cardamom$|^Cayenne pepper$|^Cayenne$" 1 1
+tap "^Nutmeg$" 1 1; tap "^Nutmeg$" 1 1
+shot 19b-basics
+tap "^Add [0-9]+$" 1 3
+tap "^Recipes$" -1 3
+tap "Add a recipe" 1 2
+shot 19c-add-recipe
+back 1
 
 # ---- the rest --------------------------------------------------------------------------------------------
 tap "^More$" -1 3
@@ -180,7 +201,13 @@ sleep 4
 shot 23-pasted
 dump
 note "Shared text: $(texts 20)"
-back 1; back 1
+back 1
+tap "^Save$" -1 4
+shot 24-saved
+dump
+note "Saved: $(texts 24)"
+if tap "missing on the grocery list|Put it on the grocery list" 1 2; then shot 25-missing; fi
+back 1
 
 if [ -n "$ONLINE" ]; then
   tap "^Recipes$" -1 3
@@ -191,7 +218,7 @@ if [ -n "$ONLINE" ]; then
   dump
   note "Cooklang index: $(texts 40)"
   back 2
-  adb shell am start -a android.intent.action.SEND -t text/plain -n $PKG/.MainActivity --es android.intent.extra.TEXT "https://www.budgetbytes.com/easy-homemade-chili/" > /dev/null
+  adb shell am start -a android.intent.action.SEND -t text/plain -n $PKG/.MainActivity --es android.intent.extra.TEXT "https://recipes.cooklang.org/recipes/$(adb shell cat /data/data/$PKG/files/log.tsv | grep -o "index: [0-9]*" | tail -1 | grep -o "[0-9]*")" > /dev/null
   sleep 25
   shot 31-site
   dump

@@ -46,9 +46,13 @@ object Alerts {
         if (at == null) m.cancel(i) else m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), i)
     }
 
-    fun daily(store: Store) {
+    fun daily(store: Store, again: Boolean = false) {
         val k = store.kitchen.value
         val (title, text) = store.actions().summary(k) ?: return
+        // The same thing two days running isn't news.
+        val p = store.app.getSharedPreferences("app", Context.MODE_PRIVATE)
+        if (!again && p.getString("said", "") == text) return
+        p.edit().putString("said", text).apply()
         show(store.app, 1, title, text, "kitchen")
     }
 

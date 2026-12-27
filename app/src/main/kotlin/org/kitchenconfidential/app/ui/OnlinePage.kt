@@ -26,6 +26,7 @@ import kotlinx.coroutines.sync.withPermit
 import org.kitchenconfidential.app.Files
 import org.kitchenconfidential.app.Logs
 import org.kitchenconfidential.app.Net
+import org.kitchenconfidential.app.PageReader
 import org.kitchenconfidential.app.Recipes
 import org.kitchenconfidential.app.Store
 import org.kitchenconfidential.core.*
@@ -113,15 +114,7 @@ fun OnlinePage(words: String, start: List<String>, onBack: () -> Unit) {
     }
 }
 
-// What the page says about its recipe: the data it carries for search engines, or marked-up text.
-private const val READ = """(function(){
-var ld=[].map.call(document.querySelectorAll('script[type="application/ld+json"]'),function(s){return s.textContent});
-var t=function(q){return [].map.call(document.querySelectorAll(q),function(e){return (e.innerText||e.content||'').trim()}).filter(function(x){return x})};
-var one=function(q){var l=t(q);return l.length?l[0]:''};
-return JSON.stringify({ld:ld,url:location.href,title:one('[itemprop="name"]')||one('h1')||document.title,image:(document.querySelector('meta[property="og:image"]')||{}).content||'',
-ings:t('[itemprop="recipeIngredient"],[itemprop="ingredients"],.wprm-recipe-ingredient,.tasty-recipes-ingredients li,.mv-create-ingredients li'),
-steps:t('[itemprop="recipeInstructions"] li,.wprm-recipe-instruction-text,.tasty-recipes-instructions li,.mv-create-instructions li').concat([]),
-sel:String(window.getSelection()||'')})})()"""
+private object Browser { var fresh = false }
 
 /** A recipe site inside the app. When the page has a recipe in it, "Save" keeps it. */
 @SuppressLint("SetJavaScriptEnabled")
@@ -135,20 +128,7 @@ fun WebPage(url: String, shared: Boolean, onBack: () -> Unit) {
     var draft by remember { mutableStateOf<Draft?>(null) }
     var can by remember { mutableStateOf(false) }
 
-    fun read(w: WebView, then: (Draft?, String) -> Unit) = w.evaluateJavascript(READ) { answer ->
-        try {
-            // It comes back as a string inside a string.
-            val m = Json.map(Json.parse(answer) as? String ?: "{}")
-            val page = m.str("url") ?: at
-            var d = WebRecipe.fromJsonLd(m.strs("ld"), page)
-            if (d == null && m.strs("ings").size >= 2) d = Draft(Html.text(m.str("title") ?: "Recipe"), m.strs("ings").flatMap { it.lines() }.map { it.trim() }.filter { it.isNotEmpty() }, m.strs("steps"), url = page)
-            if (d != null && d.image == null) d = d.copy(image = m.str("image")?.takeIf { it.startsWith("http") })
-            then(d?.takeIf { it.good }, m.str("sel") ?: "")
-        } catch (e: Exception) {
-            Logs.add("page", "Couldn't read $at: $e")
-            then(null, "")
-        }
-    }
+    fun read(w: WebView, then: (PageReader.Page) -> Unit) = w.evaluateJavascript(PageReader.SCRIPT) { then(PageReader.read(it, at)) }
 
     fun save(d: Draft) {
         val page = d.url ?: at
@@ -165,7 +145,7 @@ fun WebPage(url: String, shared: Boolean, onBack: () -> Unit) {
         draft = null
         for (wait in listOf(300L, 900L, 1800L, 3000L)) {
             delay(wait)
-            web?.let { w -> read(w) { d, _ -> if (d != null) draft = d } }
+            web?.let { w -> read(w) { p -> if (p.recipe != null) draft = p.recipe } }
             if (draft != null) break
         }
     }
@@ -179,6 +159,13 @@ fun WebPage(url: String, shared: Boolean, onBack: () -> Unit) {
         }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth()) else Spacer(Modifier.height(4.dp))
         AndroidView({ c ->
+            // Sites are forgotten each time the app starts, not on every visit: some ask whether
+            // you're human, and once is enough.
+            if (!Browser.fresh) {
+                Browser.fresh = true
+                CookieManager.getInstance().removeAllCookies(null)
+                WebStorage.getInstance().deleteAllData()
+            }
             WebView(c).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
@@ -200,9 +187,6 @@ fun WebPage(url: String, shared: Boolean, onBack: () -> Unit) {
         }, Modifier.weight(1f).fillMaxWidth(), onRelease = { w ->
             w.stopLoading()
             w.destroy()
-            // Nothing of the visit is kept.
-            CookieManager.getInstance().removeAllCookies(null)
-            WebStorage.getInstance().deleteAllData()
         })
         Bottom {
             val d = draft
@@ -214,9 +198,9 @@ fun WebPage(url: String, shared: Boolean, onBack: () -> Unit) {
             } else Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (loading) "Loading…" else "No recipe found on this page. Open one, or select its text and tap", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton({
-                    web?.let { w -> read(w) { got, sel ->
-                        if (got != null) draft = got
-                        else if (sel.length > 40) nav.go(Page.Write(text = sel))
+                    web?.let { w -> read(w) { p ->
+                        if (p.recipe != null) draft = p.recipe
+                        else if (p.selected.length > 40) nav.go(Page.Write(text = p.selected))
                         else { Logs.add("page", "No recipe data: $at"); store.say("There's no recipe data on this page. Select the recipe's text first, then tap again.") }
                     } }
                 }, enabled = !loading) { Text("Use the text") }

@@ -204,6 +204,12 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
         }
     }
 
+    private fun tidy(a: Amt): Amt = when {
+        a.u.kind != Kind.COUNT -> a.nice()
+        a.n >= 3 -> Amt(Math.rint(a.n), a.u) // four cutlets are eight thighs, not 8.2
+        else -> Amt(maxOf(0.5, Math.rint(a.n * 2) / 2), a.u)
+    }
+
     /**
      * What an ingredient takes out of the kitchen when the recipe is made, `times` over, as
      * written or with a swap. The amount is null when the recipe doesn't give one.
@@ -221,7 +227,7 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
                 p.byVolume -> Amt(a.n * p.ratio, a.u)
                 else -> f?.grams(a, n.each)?.let { g -> to?.convert(Amt(g * p.ratio, U.G), if (a.u.container) U.OZ else a.u) ?: Amt(g * p.ratio / U.OZ.base, U.OZ) } ?: Amt(a.n * p.ratio, a.u)
             }
-            Taken(here, x?.nice(), if (x?.u == a?.u) n.each else null)
+            Taken(here, x?.let { tidy(it) }, if (x?.u == a?.u) n.each else null)
         }
     }
 

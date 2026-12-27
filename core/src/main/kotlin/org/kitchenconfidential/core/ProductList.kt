@@ -18,7 +18,7 @@ import java.util.zip.InflaterInputStream
 class ProductList(private val read: (Long, Int) -> ByteArray) {
     /** `usda` is the product's number at the USDA, where its nutrition facts can be found later. */
     data class Row(val code: String, val name: String, val brand: String, val size: String, val shelf: String, val usda: Long) {
-        fun product(book: FoodBook): Product = Product(name, brand.ifEmpty { null }, Amt.parse(size), shelf, book.product(name, shelf)?.key, "USDA", usda)
+        fun product(book: FoodBook): Product = Product(name, brand.ifEmpty { null }, Amt.parse(size), shelf, book.product(name, shelf)?.key, "From the USDA's list", usda)
     }
 
     val date: String

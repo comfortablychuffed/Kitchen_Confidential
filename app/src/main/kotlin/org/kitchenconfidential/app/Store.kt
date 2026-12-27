@@ -141,7 +141,9 @@ class Store(val app: Context) {
             try {
                 auto.parentFile?.mkdirs()
                 val tmp = File(auto.path + ".new")
-                write(tmp.outputStream(), k)
+                // Android gives an app 25 MB of its own backup: past that, this copy goes without the photos.
+                val pictures = pictures(k)
+                Backup.write(tmp.outputStream(), k, recipes.mine(k), if (pictures.sumOf { it.length() } < 15_000_000) pictures else emptyList())
                 if (!tmp.renameTo(auto)) { auto.delete(); tmp.renameTo(auto) }
                 k.settings.backup?.let { to -> copyTo(Uri.parse(to), k) }
             } catch (e: Exception) {
@@ -150,15 +152,19 @@ class Store(val app: Context) {
         }
     }
 
-    private fun write(out: java.io.OutputStream, k: Kitchen) {
-        val used = (k.packs.mapNotNull { it.photo } + k.snaps.map { it.file }).toSet()
-        Backup.write(out, k, recipes.mine(k), used.map { File(photos, it) })
+    private fun pictures(k: Kitchen): List<File> = (k.packs.mapNotNull { it.photo } + k.snaps.map { it.file }).distinct().map { File(photos, it) }.filter { it.isFile }
+
+    /** Photos nothing uses any more go after two days, when it's too late to undo what let go of them. */
+    fun tidy() {
+        val used = pictures(state.value).toSet()
+        val old = System.currentTimeMillis() - 2 * 86_400_000L
+        photos.listFiles()?.filter { it !in used && it.lastModified() < old }?.forEach { it.delete() }
     }
 
     /** The backup file the person picked, on Drive or anywhere else, written over with the newest. */
     private suspend fun copyTo(to: Uri, k: Kitchen) {
         val ok = try {
-            app.contentResolver.openOutputStream(to, "wt")?.use { auto.inputStream().use { i -> i.copyTo(it) } } != null
+            app.contentResolver.openOutputStream(to, "wt")?.use { Backup.write(it, k, recipes.mine(k), pictures(k)) } != null
         } catch (e: Exception) {
             Logs.error("backup file", e)
             false

@@ -207,6 +207,14 @@ private fun Banners(k: Kitchen) {
                 TextButton({ asked = true; store.act { it.copy(settings = it.settings.copy(alerts = false)) } }) { Text("No thanks") }
             }
         }
+        if (k.settings.backup == null && k.packs.size >= 15 && (k.notNow["ask:backup"] ?: 0) <= today) Ticket {
+            Text("Keep a copy off this phone?", style = MaterialTheme.typography.titleMedium)
+            Text("Pick a place once, like Google Drive, and the app keeps a backup there up to date.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.padding(top = 6.dp)) {
+                TextButton({ nav.go(Page.BackupSettings()) }) { Text("Set it up") }
+                TextButton({ store.act { it.copy(notNow = it.notNow + ("ask:backup" to today + 60)) } }) { Text("Not now") }
+            }
+        }
         Spacer(Modifier.height(2.dp))
     }
 }

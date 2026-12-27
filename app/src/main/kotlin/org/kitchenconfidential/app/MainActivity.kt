@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
         val store = (application as App).store
         setContent { Root(store, nav) }
         if (state == null) handle(intent)
-        lifecycleScope.launch(Dispatchers.IO) { Pictures.trim(applicationContext) }
+        lifecycleScope.launch(Dispatchers.IO) { Pictures.trim(applicationContext); store.tidy() }
     }
 
     override fun onNewIntent(i: Intent) {
