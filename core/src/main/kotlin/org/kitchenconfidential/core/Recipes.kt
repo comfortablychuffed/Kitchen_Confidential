@@ -34,6 +34,8 @@ data class Span(val text: String, val ing: Int = -1, val seconds: Int = 0)
 
 data class Step(val spans: List<Span>, val part: String? = null, val note: Boolean = false) {
     val text: String get() = spans.joinToString("") { it.text }
+    /** The "Get out 2 eggs, 1 cup milk." that Cook.write puts first: the list, not something to do. */
+    val gather: Boolean get() = spans.firstOrNull()?.text == "Get out " && spans.any { it.ing >= 0 } && spans.drop(1).all { it.ing >= 0 || it.text.trim() in setOf(",", ".") }
 }
 
 data class Recipe(
@@ -49,7 +51,10 @@ data class Recipe(
     val meal: Meal? = null,
     /** Everything the file says about itself, kept as it was (nutrition too, for later). */
     val meta: Map<String, String> = emptyMap(),
-)
+) {
+    /** What there is to do, without the list of ingredients. */
+    val method: List<Step> get() = steps.filter { !it.gather }
+}
 
 /**
  * Recipes are kept as Cooklang files (https://cooklang.org): plain text anyone can read, where
@@ -346,6 +351,18 @@ object Cook {
             if (t.isNotEmpty()) b.append(t.replace(Regex("[@#~](?=[\\p{L}\\p{N}{])")) { "\\" + it.value }).append("\n\n")
         }
         return b.toString().trimEnd() + "\n"
+    }
+
+    /** The same file with these facts about it added, or changed. */
+    fun withMeta(text: String, facts: Map<String, String>): String {
+        val body = text.replace("\r\n", "\n").removePrefix("\ufeff")
+        val front = Regex("^\\s*---[ \\t]*\\n(.*?)\\n---[ \\t]*(?:\\n|$)", RegexOption.DOT_MATCHES_ALL).find(body)
+        fun lines(mark: String) = facts.entries.joinToString("") { (k, v) -> "$mark$k: ${if (mark.isEmpty()) quote(v.replace('\n', ' ').trim()) else v.replace('\n', ' ').trim()}\n" }
+        if (front != null && front.range.first == 0) {
+            val keep = front.groupValues[1].split('\n').filter { l -> facts.keys.none { l.startsWith("$it:", true) } }.joinToString("\n")
+            return "---\n" + lines("") + (if (keep.isBlank()) "" else keep.trimEnd() + "\n") + "---\n" + body.substring(front.range.last + 1)
+        }
+        return lines(">> ") + body.split('\n').filter { l -> facts.keys.none { Regex("^>>\\s*" + Regex.escape(it) + "\\s*:", RegexOption.IGNORE_CASE).containsMatchIn(l) } }.joinToString("\n")
     }
 
     private fun quote(v: String): String = if (Regex("^[\\[{\"'#&*!|>%@`-]|: |\\s#").containsMatchIn(v)) "\"" + v.replace("\\", "").replace("\"", "\\\"") + "\"" else v

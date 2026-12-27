@@ -3,7 +3,7 @@
 #
 # Makes the data packed into the app, from the sources named in sources.json:
 #   app/src/main/assets/data/products.bin  products by barcode (USDA)
-#   app/src/main/assets/data/starter.gz    the starter recipes
+#   app/src/main/assets/data/starter.bin    the starter recipes
 # Run by the build on GitHub; to do it by hand: ./gradlew :tools:installDist, then this.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -23,7 +23,7 @@ for i in $(seq 0 $(($(get "len(d['starter'])") - 1))); do
     git -C "$TMP/starter/$ID" checkout -q FETCH_HEAD
   fi
 done
-java -Dfile.encoding=UTF-8 -cp "$TOOLS" StarterKt "$TMP/starter" "$SRC" "$OUT/starter.gz"
+java -Dfile.encoding=UTF-8 -cp "$TOOLS" StarterKt "$TMP/starter" "$SRC" "$OUT/starter.bin"
 
 DATE=$(get "d['products']['version']")
 WANT="$DATE $(cat tools/src/main/kotlin/Products.kt core/src/main/kotlin/org/kitchenconfidential/core/{ProductList,Barcode,Units}.kt | sha256sum | cut -c1-16)"

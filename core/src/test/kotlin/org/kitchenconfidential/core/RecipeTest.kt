@@ -63,6 +63,26 @@ class RecipeTest {
         assertEquals("Crisp bacon 2 min.", r.steps[0].text)
     }
 
+    @Test fun factsAreAddedToAFile() {
+        val a = Cook.withMeta("---\ntitle: Old\ntags: [x, y]\n---\n\nMix @flour{1%cup}.", mapOf("title" to "New: Better", "image" to "https://x.org/a.jpg"))
+        val r = Cook.parse(a)
+        assertEquals("New: Better", r.title)
+        assertEquals("https://x.org/a.jpg", r.image)
+        assertEquals(listOf("x", "y"), r.tags)
+        assertEquals("flour", r.ings[0].name)
+        val b = Cook.parse(Cook.withMeta(">> title: Old\n>> servings: 3\nMix @flour{1%cup}.", mapOf("title" to "New", "meal" to "dinner")))
+        assertEquals("New", b.title)
+        assertEquals(3.0, b.servings!!, 0.0)
+        assertEquals(Meal.DINNER, b.meal)
+        assertEquals("Soup", Cook.parse(Cook.withMeta("Boil @water{}.", mapOf("title" to "Soup"))).title)
+    }
+
+    @Test fun theListIsntAStep() {
+        val r = Cook.parse(Draft("Eggs", listOf("2 eggs", "1 tbsp butter, soft"), listOf("Melt the butter.", "Fry the eggs.")).cook())
+        assertEquals(3, r.steps.size)
+        assertEquals(listOf("Melt the butter.", "Fry the eggs."), r.method.map { it.text })
+    }
+
     @Test fun nothingBreaksIt() {
         for (s in listOf("", "---", "@", "@{", "@a{", "~{", "#", "a@b.com", "@x{1%}", "@x{%cup}", "= \n=", "[- open", "---\nx\n---", "@half and half{1%cup}", "@salt{=1%tsp}", "\\@home")) Cook.parse(s)
         assertEquals("half and half", Cook.parse("@half and half{1%cup}").ings[0].name)

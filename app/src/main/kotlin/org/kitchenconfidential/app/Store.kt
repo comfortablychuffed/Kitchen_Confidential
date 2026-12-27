@@ -1,0 +1,194 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.kitchenconfidential.app
+
+import android.content.Context
+import android.net.Uri
+import android.util.AtomicFile
+import java.io.File
+import java.io.IOException
+import java.time.LocalDate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.kitchenconfidential.core.*
+
+/** A line at the bottom of the screen; `undo` is the kitchen as it was before. */
+class Message(val text: String, val undo: Kitchen? = null, val now: Kitchen? = null)
+
+/**
+ * The app's one source of truth. Screens read `kitchen` and `cards`; every change goes through
+ * `act`, which works out the new kitchen (core/Actions.kt), shows it, and saves it.
+ */
+class Store(val app: Context) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val file = AtomicFile(File(app.filesDir, "kitchen.json"))
+    /** Has everything in it. Android's own backup keeps this one (res/xml/data_extraction.xml). */
+    private val auto = File(app.filesDir, "auto/backup.zip")
+    val photos = File(app.filesDir, "photos")
+
+    private val state = MutableStateFlow(Kitchen())
+    val kitchen: StateFlow<Kitchen> = state
+    private val toSave = Channel<Kitchen>(Channel.CONFLATED)
+    private val talk = Channel<Message>(Channel.CONFLATED)
+    val messages = talk.receiveAsFlow()
+
+    var book: FoodBook = Core.foods
+        private set
+    var swaps: SwapBook = Core.swaps
+        private set
+    val recipes = Recipes(this)
+    val lookup = Lookup(app)
+    private var backedUp: Kitchen? = null
+
+    init {
+        state.value = load()
+        refresh(null, state.value)
+        backedUp = state.value
+        scope.launch(Dispatchers.IO) { for (k in toSave) save(k) }
+        recipes.start()
+    }
+
+    fun today(): Int = Days.of(LocalDate.now())
+    fun actions(): Actions = Actions(book, today())
+
+    fun say(text: String) { talk.trySend(Message(text)) }
+
+    /** Makes a change. With `say`, a message with Undo is shown. */
+    fun act(say: String? = null, change: Actions.(Kitchen) -> Kitchen) {
+        val before = state.value
+        val after = try { actions().change(before) } catch (e: Exception) { Logs.error("action", e); say("That didn't work. It's in the error log."); return }
+        if (after === before) return
+        set(after)
+        if (say != null) talk.trySend(Message(say, before, after))
+    }
+
+    fun undo(m: Message) {
+        // Only when nothing else happened since.
+        if (m.undo != null && state.value === m.now) set(m.undo)
+    }
+
+    fun set(k: Kitchen) {
+        val before = state.value
+        refresh(before, k)
+        state.value = k
+        toSave.trySend(k)
+        if (before.settings != k.settings) Alerts.set(app, k.settings)
+        if (before.foods != k.foods) recipes.reload()
+    }
+
+    private fun refresh(before: Kitchen?, k: Kitchen) {
+        if (before?.foods != k.foods) book = if (k.foods.isEmpty()) Core.foods else Core.foods.with(k.foods)
+        if (before?.foods != k.foods || before.mySwaps != k.mySwaps || before.swapsOff != k.swapsOff) swaps = SwapBook(book, Core.text("swaps.txt"), k.mySwaps, k.swapsOff)
+    }
+
+    fun matcher(k: Kitchen): Matcher = Matcher(book, swaps, Stock(book, k.packs, k.settings.always, today()), k.avoid, k.settings.closeOnly)
+
+    // ---- the file ----------------------------------------------------------------------------
+
+    private fun load(): Kitchen {
+        try {
+            if (file.baseFile.exists()) return Kitchen.from(Json.map(String(file.readFully())))
+        } catch (e: Exception) {
+            Logs.error("reading the kitchen", e)
+            // Keep the file that couldn't be read, and go on from the last backup.
+            try { file.baseFile.copyTo(File(app.filesDir, "kitchen-unreadable.json"), overwrite = true) } catch (x: IOException) { Logs.error("keeping it", x) }
+        }
+        if (auto.exists()) {
+            try {
+                val c = auto.inputStream().use { Backup.read(it, photos) }
+                Logs.add("backup", "Started from the phone's own backup: ${c.kitchen.packs.size} items, ${c.recipes.size} recipes")
+                recipes.toRestore = c.recipes
+                return c.kitchen.also { toSave.trySend(it) }
+            } catch (e: Exception) {
+                Logs.error("reading the backup", e)
+            }
+        }
+        return Kitchen()
+    }
+
+    private fun save(k: Kitchen) {
+        val out = try { file.startWrite() } catch (e: IOException) { Logs.error("saving", e); return }
+        try {
+            out.write(Json.write(k.json()).toByteArray())
+            file.finishWrite(out)
+        } catch (e: Exception) {
+            file.failWrite(out)
+            Logs.error("saving", e)
+        }
+    }
+
+    // ---- backups -----------------------------------------------------------------------------
+
+    /** Called when the app is left: writes the backup, if anything changed. */
+    fun leaving() {
+        val k = state.value
+        if (k === backedUp && !recipes.changed && auto.exists()) return
+        backedUp = k
+        recipes.changed = false
+        scope.launch(Dispatchers.IO) {
+            try {
+                auto.parentFile?.mkdirs()
+                val tmp = File(auto.path + ".new")
+                write(tmp.outputStream(), k)
+                if (!tmp.renameTo(auto)) { auto.delete(); tmp.renameTo(auto) }
+                k.settings.backup?.let { to -> copyTo(Uri.parse(to), k) }
+            } catch (e: Exception) {
+                Logs.error("backup", e)
+            }
+        }
+    }
+
+    private fun write(out: java.io.OutputStream, k: Kitchen) {
+        val used = (k.packs.mapNotNull { it.photo } + k.snaps.map { it.file }).toSet()
+        Backup.write(out, k, recipes.mine(k), used.map { File(photos, it) })
+    }
+
+    /** The backup file the person picked, on Drive or anywhere else, written over with the newest. */
+    private suspend fun copyTo(to: Uri, k: Kitchen) {
+        val ok = try {
+            app.contentResolver.openOutputStream(to, "wt")?.use { auto.inputStream().use { i -> i.copyTo(it) } } != null
+        } catch (e: Exception) {
+            Logs.error("backup file", e)
+            false
+        }
+        withContext(Dispatchers.Main) {
+            if (ok) {
+                val s = state.value
+                val n = s.copy(settings = s.settings.copy(backedUp = today()))
+                if (s === k) backedUp = n
+                set(n)
+            } else say("The backup file couldn't be written. Pick it again under More, Backup.")
+        }
+    }
+
+    /** Starts keeping a copy in this file, and writes the first one now. */
+    fun backUpTo(to: Uri) {
+        set(state.value.let { it.copy(settings = it.settings.copy(backup = to.toString())) })
+        backedUp = null
+        leaving()
+        say("Backed up. From now on this file is updated whenever you leave the app.")
+    }
+
+    suspend fun readBackup(from: Uri): Backup.Contents? = withContext(Dispatchers.IO) {
+        try {
+            app.contentResolver.openInputStream(from)?.use { Backup.read(it, photos) }
+        } catch (e: Exception) {
+            Logs.error("restoring", e)
+            null
+        }
+    }
+
+    fun restore(c: Backup.Contents) {
+        val before = state.value
+        // Where this phone keeps its own backup file stays as it is.
+        set(c.kitchen.copy(settings = c.kitchen.settings.copy(backup = before.settings.backup)))
+        scope.launch { recipes.restore(c.recipes) }
+        say("Restored ${c.kitchen.packs.size} items and ${c.recipes.size} recipes")
+    }
+}
