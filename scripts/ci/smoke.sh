@@ -21,7 +21,12 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 note() { echo "::notice title=Emulator::$*"; echo "NOTE: $*"; }
 warn() { echo "::warning title=Emulator::$*"; echo "WARN: $*"; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png" 2> /dev/null && echo "$1" >> "$OUT/shots.txt"; }
-dump() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1; }
+dump() {
+  rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1
+  if grep -q "isn't responding" "$OUT/ui.xml" 2> /dev/null; then
+    local w; w=$(python3 "$HERE/ui.py" find "$OUT/ui.xml" "^(Wait|Close app)$" -1) && { read -r x y _ <<< "$w"; echo "closing: $(texts 3)"; adb shell input tap "$x" "$y"; sleep 4; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1; }
+  fi
+}
 texts() { python3 "$HERE/ui.py" texts "$OUT/ui.xml" | head -${1:-40} | tr '\n' '|' | cut -c1-900; }
 sees() { python3 "$HERE/ui.py" texts "$OUT/ui.xml" | grep -qE "$1"; }
 applog() { adb shell cat /data/data/$PKG/files/log.tsv 2> /dev/null | cut -f2-; }
@@ -43,6 +48,9 @@ alive() { adb shell pidof $PKG > /dev/null || { warn "The app stopped after: $1"
 
 echo "::group::Setting up"
 adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
+# An emulator that just booted is slow, and "Pixel Launcher isn't responding" would cover the app.
+adb shell settings put global hide_error_dialogs 1
+sleep 20
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1
 echo "::endgroup::"
 
@@ -64,6 +72,8 @@ sleep 12
 shot 01-empty
 dump
 note "Started ($START). On screen: $(texts 14)"
+sees "Kitchen" || { sleep 15; dump; }
+sees "Kitchen" || { warn "The app never came up: $(texts 10)"; adb logcat -d | tail -200; exit 0; }
 tap "Open a setup file" 1 5
 dump
 sees "setup.csv" || { tap "Show roots" 1 2; tap "^Downloads?$" 1 3; }

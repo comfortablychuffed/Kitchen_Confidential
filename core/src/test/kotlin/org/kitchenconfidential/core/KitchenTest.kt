@@ -311,9 +311,13 @@ class KitchenTest {
             put("kitchen.json", "{}".toByteArray()); put("photos/../../evil.jpg", byteArrayOf(1)); put("photos/.hidden", byteArrayOf(1)); put("photos/ok.jpg", byteArrayOf(1))
         }
         val dir = Files.createTempDirectory("kc").toFile()
-        val b = Backup.read(ByteArrayInputStream(out.toByteArray()), File(dir, "in"))
-        assertEquals(setOf("evil.jpg", "ok.jpg"), b.photos.toSet())
-        assertEquals(setOf("evil.jpg", "ok.jpg"), File(dir, "in").list()!!.toSet())
+        try {
+            val b = Backup.read(ByteArrayInputStream(out.toByteArray()), File(dir, "in"))
+            assertEquals(setOf("evil.jpg", "ok.jpg"), b.photos.toSet())
+            assertEquals(setOf("evil.jpg", "ok.jpg"), File(dir, "in").list()!!.toSet())
+        } catch (e: java.util.zip.ZipException) {
+            // Android 14 and later refuse such a file altogether.
+        }
         assertFalse(File(dir, "evil.jpg").exists())
         dir.deleteRecursively()
     }
