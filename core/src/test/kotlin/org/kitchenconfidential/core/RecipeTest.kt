@@ -83,6 +83,12 @@ class RecipeTest {
         assertEquals(listOf("Melt the butter.", "Fry the eggs."), r.method.map { it.text })
     }
 
+    @Test fun fractionsWrittenAsOneCharacter() {
+        val r = Cook.parse("Place @all-purpose flour{½%cup} with @lemon{½} and @milk{1½%cups} for ~{½%hour}.")
+        assertEquals(listOf(Amt(0.5, U.CUP), Amt(0.5, U.EACH), Amt(1.5, U.CUP)), r.ings.map { it.amt })
+        assertEquals(1800, r.steps[0].spans.first { it.seconds > 0 }.seconds)
+    }
+
     @Test fun nothingBreaksIt() {
         for (s in listOf("", "---", "@", "@{", "@a{", "~{", "#", "a@b.com", "@x{1%}", "@x{%cup}", "= \n=", "[- open", "---\nx\n---", "@half and half{1%cup}", "@salt{=1%tsp}", "\\@home")) Cook.parse(s)
         assertEquals("half and half", Cook.parse("@half and half{1%cup}").ings[0].name)

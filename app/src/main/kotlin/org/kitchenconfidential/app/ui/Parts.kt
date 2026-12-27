@@ -85,8 +85,9 @@ fun Quiet(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null
 }
 
 @Composable
-fun Section(title: String, modifier: Modifier = Modifier, count: Int? = null, action: @Composable RowScope.() -> Unit = {}) {
-    Row(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(top = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+fun Section(title: String, modifier: Modifier = Modifier, count: Int? = null, sticky: Boolean = false, action: @Composable RowScope.() -> Unit = {}) {
+    // One that stays at the top hides the list sliding under it.
+    Row((if (sticky) Modifier.background(MaterialTheme.colorScheme.background) else Modifier).then(modifier).fillMaxWidth().padding(top = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         if (count != null) Text("$count", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.outline)
         Spacer(Modifier.weight(1f))

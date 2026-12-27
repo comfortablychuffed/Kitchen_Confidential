@@ -98,7 +98,7 @@ private fun HowMuch(p: Pack, today: Int) {
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy((-4).dp)) {
             if (p.size.u == U.EACH && p.size.n in 2.0..24.0 || p.meal) Stepper(Math.round(p.amt.n).toInt(), range = 0..60) { n -> store.act(if (n == 0) "$name: used up" else null) { setLeft(it, p.id, n.toDouble()) } }
-            else for ((part, label) in listOf(1.0 to "Full", 0.75 to "¾", 0.5 to "½", 0.25 to "¼")) FilterChip(Math.abs(p.left - part) < 0.06, { store.act { setLeft(it, p.id, p.size.n * part) } }, { Text(label) })
+            else for ((part, label) in listOfNotNull((1.0 to "Full").takeIf { p.opened == null }, 0.75 to "¾", 0.5 to "½", 0.25 to "¼")) FilterChip(Math.abs(p.left - part) < 0.06, { store.act { setLeft(it, p.id, p.size.n * part) } }, { Text(label) })
             AssistChip({ store.act("$name: used up") { usedUp(it, p.id) } }, { Text("Used up") })
             AssistChip({ store.act("$name: thrown out") { toss(it, p.id) } }, { Text("Tossed") })
         }

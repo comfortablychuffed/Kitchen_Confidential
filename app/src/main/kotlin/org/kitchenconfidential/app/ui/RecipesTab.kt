@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.kitchenconfidential.app.Logs
 import org.kitchenconfidential.app.Recipes
 import org.kitchenconfidential.app.Store
 import org.kitchenconfidential.core.*
@@ -39,7 +40,13 @@ fun RecipesTab() {
         val c = cards ?: return@produceState
         if (query.isNotEmpty()) delay(180)
         val use = nav.use
-        value = withContext(Dispatchers.Default) { store.matcher(k).lists(c, meal, use, k.favorites, favorites, k.hidden, query, if (quick) 30 else null) }
+        value = withContext(Dispatchers.Default) {
+            val t0 = System.currentTimeMillis()
+            store.matcher(k).lists(c, meal, use, k.favorites, favorites, k.hidden, query, if (quick) 30 else null).also {
+                val ms = System.currentTimeMillis() - t0
+                if (ms > 1500) Logs.add("slow", "Checking ${c.size} recipes against ${k.packs.size} items took $ms ms")
+            }
+        }
     }
     val shown = lists?.get(show)
 
@@ -80,7 +87,7 @@ fun RecipesTab() {
                 }
             }
         }
-        ExtendedFloatingActionButton({ adding = true }, Modifier.align(Alignment.BottomEnd).padding(16.dp), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+        ExtendedFloatingActionButton({ adding = true }, Modifier.align(Alignment.BottomEnd).padding(16.dp).lift(), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
             Icon(Ic.Add, null); Spacer(Modifier.width(8.dp)); Text("Add a recipe", style = MaterialTheme.typography.titleMedium)
         }
     }

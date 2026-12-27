@@ -53,8 +53,8 @@ fun DayTag(p: Pack, today: Int, soonDays: Int) {
     val n = e - today
     when {
         n < 0 -> Tag("past ${Days.show(e, today)}", Tone.BAD)
-        n <= soonDays -> Tag("use " + if (n == 0) "today" else if (n == 1) "by tomorrow" else "in $n days", Tone.SOON)
-        n <= 14 -> Tag("$n days")
+        n <= soonDays -> Tag(if (n == 0) "last day" else if (n == 1) "1 day left" else "$n days left", Tone.SOON)
+        n <= 14 -> Tag("$n days left")
     }
 }
 
@@ -109,11 +109,11 @@ fun KitchenTab() {
                 Empty(if (nav.soon) "Nothing to use up" else "Nothing here", if (nav.soon) "Nothing runs out in the next $soonDays days." else if (query.isNotEmpty()) "Nothing in the kitchen matches \"$query\"." else "Nothing is kept there.")
             }
             for ((c, l) in groups) {
-                if (c != null) stickyHeader(key = "c-${c.key}") { Section(c.label, Modifier.padding(horizontal = 16.dp), l.size) }
+                if (c != null) stickyHeader(key = "c-${c.key}") { Section(c.label, Modifier.padding(horizontal = 16.dp), l.size, sticky = true) }
                 items(l, key = { "r-${it.key}" }) { r -> KitchenRow(r, today, soonDays, Modifier.animateItem()) { open = r.key } }
             }
         }
-        Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).lift(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (k.packs.isNotEmpty()) {
                 SmallFloatingActionButton({ nav.go(Page.AddItem()) }, containerColor = MaterialTheme.colorScheme.secondaryContainer) { Icon(Ic.Add, "Add by hand") }
                 ExtendedFloatingActionButton({ nav.go(Page.Scan()) }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Ic.Scan, null); Spacer(Modifier.width(10.dp)); Text("Scan", style = MaterialTheme.typography.titleMedium) }

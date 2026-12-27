@@ -279,14 +279,14 @@ object Cook {
 
     private fun seconds(q: String): Int {
         val p = q.split('%', limit = 2)
-        val n = Num.read(p[0].trim())?.second ?: return 0
+        val n = Num.read(Num.plain(p[0]).trim())?.second ?: return 0
         val u = (p.getOrNull(1) ?: "min").trim().lowercase()
         return (n * when { u.startsWith("h") -> 3600; u.startsWith("s") -> 1; u.startsWith("d") -> 86400; else -> 60 }).toInt()
     }
 
     private fun ingredient(t: Token, part: String?, ings: MutableList<Ing>): Int {
         val name = t.name.substringBefore('|').substringAfterLast('/').trim()
-        val q = t.qty.removePrefix("=").trim()
+        val q = Num.plain(t.qty).removePrefix("=").trim()
         val n = q.substringBefore('%').trim().trimEnd('*').removePrefix("=").trim()
         val unit = q.substringAfter('%', "").replace('%', ' ').trim()
         val hasNumber = n.isNotEmpty() && Num.read(n.substringBefore('|')) != null

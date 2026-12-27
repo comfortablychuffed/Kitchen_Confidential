@@ -26,7 +26,7 @@ fun StaplesPage(onBack: () -> Unit) {
         Note("Tap what you have. Tap again if it's half full, and again if there's only a little.", Modifier.padding(horizontal = 16.dp))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp)) {
             for ((c, l) in groups) {
-                stickyHeader(key = c.key) { Section(c.label) }
+                stickyHeader(key = c.key) { Section(c.label, sticky = true) }
                 items(l, key = { it.key }) { f ->
                     val left = ticked[f.key]
                     val here = f.key in have

@@ -101,7 +101,6 @@ tap "^Use soon" 1 2
 # ---- scanning: the camera is a test picture here, so the numbers are typed ---------------------------
 tap "^Scan$" 1 6
 shot 07-scan
-tap "^Fast$" 1 1
 tap "Type a barcode" 1 2
 field "011213384306"
 tap "Look it up" 1 4
@@ -128,6 +127,7 @@ dump
 note "A recipe: $(texts 30)"
 down; shot 13-recipe-more; down; down; shot 14-recipe-steps
 tap "^Made it$" -1 3
+tap "Change the amount" 1 1
 shot 15-made-it
 dump
 note "Made it: $(texts 30)"
@@ -155,7 +155,8 @@ note "Groceries: $(texts 24)"
 tap "^More$" -1 3
 shot 20-more
 for p in "Swaps" "Avoid" "Reminders" "Backup" "Where recipes come from" "Error log" "About"; do
-  tap "^$p$" 1 3 || { down; tap "^$p$" 1 3; }
+  dump; sees "^$p$" || { down; dump; }; sees "^$p$" || { down; dump; }
+  tap "^$p$" 1 3
   shot "21-$(echo "$p" | tr 'A-Z ' 'a-z-')"
   [ "$p" = Reminders ] && { tap "Show today" 1 2; N=$(adb shell dumpsys notification --noredact | grep -E "android.(title|text)=" | tr '\n' '|' | cut -c1-300); note "Notification: $N"; }
   back 2

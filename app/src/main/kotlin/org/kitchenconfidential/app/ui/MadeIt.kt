@@ -18,6 +18,8 @@ private class Used(food: String, val asked: String, start: Amt?, val each: Amt?,
     val first = start
     val amt = AmountText(start)
     var on by mutableStateOf(start != null)
+    /** The boxes to change the amount are open. */
+    var open by mutableStateOf(false)
 }
 
 /**
@@ -100,16 +102,21 @@ private fun UsedRow(l: Used, k: Kitchen, store: Store, onSwap: () -> Unit) {
     val here = k.packs.filter { !it.meal && l.food in store.book.line(it.food) }
     Column(Modifier.padding(vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(l.on, { l.on = it })
+            Checkbox(l.on, { l.on = it; if (it && l.amt.amt == null) l.open = true })
             Column(Modifier.weight(1f).clickable(onClickLabel = "Used something else", onClick = onSwap).padding(vertical = 4.dp)) {
                 Text(f?.name ?: l.asked, style = MaterialTheme.typography.titleMedium, color = if (l.on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline)
                 val asked = l.asked.takeIf { it.isNotEmpty() && !Names.key(it).contains(Names.key(f?.name ?: "")) && !Names.key(f?.name ?: "").contains(Names.key(it)) }
                 Text(listOfNotNull(asked?.let { "for the $it" }, if (here.isEmpty()) "not in the kitchen" else "you have ${leftText(here).ifEmpty { "1" }}").joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Act(Ic.Swap, "Used something else", tint = MaterialTheme.colorScheme.onSurfaceVariant, onClick = onSwap)
+            if (l.on) TextButton({ l.open = !l.open }) {
+                Text(l.amt.amt?.show() ?: "How much?", style = MaterialTheme.typography.titleMedium)
+                Icon(if (l.open) Ic.Up else Ic.Down, "Change the amount", Modifier.size(18.dp))
+            } else if (l.first == null) TextButton({ l.on = true; l.open = true }) { Text("How much?") }
         }
-        if (l.on) Box(Modifier.padding(start = 48.dp)) { Amount(l.amt, "Amount", units = cookUnits) }
-        else if (l.first == null) Text("No amount in the recipe. Tick it to say how much.", Modifier.padding(start = 48.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (l.on && l.open) Column(Modifier.padding(start = 48.dp)) {
+            Amount(l.amt, "Amount", units = cookUnits)
+            TextButton(onSwap, contentPadding = PaddingValues(0.dp)) { Icon(Ic.Swap, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Used something else instead") }
+        }
     }
 }
 

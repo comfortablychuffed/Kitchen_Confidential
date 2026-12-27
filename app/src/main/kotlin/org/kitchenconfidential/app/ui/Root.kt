@@ -3,6 +3,7 @@ package org.kitchenconfidential.app.ui
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -95,6 +96,16 @@ class Nav {
 
 val LocalNav = staticCompositionLocalOf<Nav> { error("no nav") }
 
+/** A message is showing at the bottom of the screen. */
+private val LocalTalking = compositionLocalOf { false }
+
+/** For the round buttons: up a little while a message is showing. */
+@Composable
+fun Modifier.lift(): Modifier {
+    val y by animateDpAsState(if (LocalTalking.current) 58.dp else 0.dp, label = "lift")
+    return this.offset(y = -y)
+}
+
 @Composable
 fun Root(store: Store, nav: Nav) {
     KitchenTheme {
@@ -117,7 +128,7 @@ fun Root(store: Store, nav: Nav) {
                 bottomBar = { if (top == null) Tabs(store, nav) },
             ) { pad ->
                 val holder = rememberSaveableStateHolder()
-                Box(Modifier.fillMaxSize().padding(pad)) {
+                CompositionLocalProvider(LocalTalking provides (snack.currentSnackbarData != null)) { Box(Modifier.fillMaxSize().padding(pad)) {
                     if (top == null) holder.SaveableStateProvider(nav.tab.name) {
                         when (nav.tab) {
                             Tab.KITCHEN -> KitchenTab()
@@ -126,7 +137,7 @@ fun Root(store: Store, nav: Nav) {
                             Tab.MORE -> MoreTab()
                         }
                     } else holder.SaveableStateProvider(top.key) { PageView(top, nav) }
-                }
+                } }
             }
         }
     }

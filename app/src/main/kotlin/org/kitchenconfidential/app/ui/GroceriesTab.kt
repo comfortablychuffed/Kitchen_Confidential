@@ -41,11 +41,11 @@ fun GroceriesTab() {
         text = ""
     }
 
+    val side = Modifier.padding(horizontal = 16.dp)
     Column(Modifier.fillMaxSize().imePadding()) {
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "head") {
-                // The heading lines up with the other tabs'.
-                Head("Groceries", modifier = Modifier.offset(x = (-2).dp)) {
+                Head("Groceries") {
                     Act(Ic.Store, "Where you're shopping") { stores = true }
                     Act(Ic.Share, "Share the list", enabled = open.isNotEmpty()) { Files.shareText(app, store.actions().listText(k), "Grocery list") }
                     Box {
@@ -57,14 +57,14 @@ fun GroceriesTab() {
                     }
                 }
             }
-            if (k.settings.store != null) item(key = "store") { Note("Shopping at ${k.settings.store}") }
+            if (k.settings.store != null) item(key = "store") { Note("Shopping at ${k.settings.store}", side) }
             if (open.isEmpty() && done.isEmpty() && lows.isEmpty()) item(key = "none") {
-                Empty("The list is empty", "Type below, or tap \"Add missing\" on a recipe. Things you run low on show up here by themselves.")
+                Empty("The list is empty", "Type below, or put what a recipe is missing here from its page. Things you run low on show up by themselves.")
             }
             for ((c, l) in groups) {
-                stickyHeader(key = "c-${c.key}") { Section(c.label) }
+                stickyHeader(key = "c-${c.key}") { Section(c.label, side, sticky = true) }
                 items(l, key = { it.id }) { g ->
-                    Row(Modifier.animateItem().fillMaxWidth().clickable { edit = g.id }.heightIn(min = 54.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.animateItem().fillMaxWidth().clickable { edit = g.id }.then(side).heightIn(min = 54.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(false, { store.act(if (g.food != null) "${g.name}: in the kitchen now" else "${g.name}: checked off") { check(it, g.id) } })
                         Column(Modifier.weight(1f).padding(start = 4.dp)) {
                             Text(g.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -76,10 +76,10 @@ fun GroceriesTab() {
             }
             if (lows.isNotEmpty()) {
                 item(key = "low") {
-                    Section("Low or out", count = lows.size) { TextButton({ store.act("Added ${lows.size}") { x -> lows.fold(x) { y, l -> need(y, l.name, l.food) } } }) { Text("Add all") } }
+                    Section("Low or out", side, lows.size) { TextButton({ store.act("Added ${lows.size}") { x -> lows.fold(x) { y, l -> need(y, l.name, l.food) } } }) { Text("Add all") } }
                 }
                 items(lows, key = { "low-${it.food}" }) { l ->
-                    Row(Modifier.animateItem().fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.animateItem().fillMaxWidth().then(side).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(l.name, style = MaterialTheme.typography.titleMedium)
                             Text(l.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -90,10 +90,10 @@ fun GroceriesTab() {
                 }
             }
             if (done.isNotEmpty()) {
-                item(key = "done") { Section("In the cart", count = done.size) { TextButton({ store.act("Cleared") { clearDone(it) } }) { Text("Clear") } } }
+                item(key = "done") { Section("In the cart", side, done.size) { TextButton({ store.act("Cleared") { clearDone(it) } }) { Text("Clear") } } }
                 items(done, key = { it.id }) { g ->
                     val p = g.packs.firstNotNullOfOrNull { id -> k.packs.firstOrNull { it.id == id } }
-                    Row(Modifier.animateItem().fillMaxWidth().clickable(enabled = p != null) { p?.let { nav.go(Page.EditItem(it.id)) } }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.animateItem().fillMaxWidth().clickable(enabled = p != null) { p?.let { nav.go(Page.EditItem(it.id)) } }.then(side).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(true, { store.act { uncheck(it, g.id) } })
                         Column(Modifier.weight(1f).padding(start = 4.dp)) {
                             Text(g.name, style = MaterialTheme.typography.bodyLarge, textDecoration = TextDecoration.LineThrough, color = MaterialTheme.colorScheme.onSurfaceVariant)
