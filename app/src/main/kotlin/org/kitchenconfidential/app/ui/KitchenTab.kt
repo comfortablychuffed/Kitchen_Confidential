@@ -148,14 +148,12 @@ private fun KitchenRow(r: FoodRow, today: Int, soonDays: Int, modifier: Modifier
 @Composable
 private fun Start() {
     val nav = LocalNav.current
-    val store = LocalStore.current
-    val open = rememberFilePicker { nav.incoming(store, it) }
     Column(Modifier.padding(horizontal = 16.dp)) {
         Text("Put in what you have once, and the app keeps up from there. Mix these any way you like.", Modifier.padding(bottom = 14.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val ways = listOf(
             Triple(Ic.Scan, "Scan everything", "Go shelf by shelf with the camera on the barcodes.") to { nav.go(Page.Scan()) },
             Triple(Ic.List, "Tick off the basics", "Spices, baking, condiments: a checklist of what most kitchens have.") to { nav.go(Page.Staples()) },
-            Triple(Ic.File, "Open a setup file", "Send Claude a video of your shelves and ask for a setup file.") to { open("*/*") },
+            Triple(Ic.File, "Use a setup file", "Made for you from a video of your shelves.") to { nav.go(Page.SetupHelp()) },
             Triple(Ic.Add, "Add by hand", "For produce, meat, and anything without a barcode.") to { nav.go(Page.AddItem()) },
             Triple(Ic.History, "Restore a backup", "From another phone, or after a reinstall.") to { nav.go(Page.BackupSettings()) },
         )

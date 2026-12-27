@@ -30,10 +30,13 @@ dump() {
 texts() { python3 "$HERE/ui.py" texts "$OUT/ui.xml" | head -${1:-40} | tr '\n' '|' | cut -c1-900; }
 sees() { python3 "$HERE/ui.py" texts "$OUT/ui.xml" | grep -qE "$1"; }
 applog() { adb shell cat /data/data/$PKG/files/log.tsv 2> /dev/null | cut -f2-; }
-# taps the Nth thing on the screen whose text or description fits; waits for it up to 12 s
+# the app may have been left by a "back" too many
+front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q "$PKG\|documentsui\|DocumentsUI\|picker"; }
+# taps the Nth thing on the screen whose text or description fits; waits for it a few seconds
 tap() {
   local hit
-  for _ in 1 2 3 4 5 6; do
+  front || { echo "bringing the app back"; adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 3; }
+  for _ in 1 2 3; do
     dump
     hit=$(python3 "$HERE/ui.py" find "$OUT/ui.xml" "$1" "${2:-1}") && { read -r x y _ <<< "$hit"; adb shell input tap "$x" "$y"; sleep "${3:-2}"; return 0; }
     sleep 1
@@ -74,7 +77,9 @@ dump
 note "Started ($START). On screen: $(texts 14)"
 sees "Kitchen" || { sleep 15; dump; }
 sees "Kitchen" || { warn "The app never came up: $(texts 10)"; adb logcat -d | tail -200; exit 0; }
-tap "Open a setup file" 1 5
+tap "Use a setup file" 1 3
+shot 01b-setup-help
+tap "Open the file" 1 5
 dump
 sees "^setup.csv$" || { tap "Show roots" 1 2; tap "^Downloads?$" 1 3; }
 tap "^setup.csv$" 1 5
@@ -89,6 +94,7 @@ alive "the setup file"
 sees "Ground turkey|Leftovers|Produce" || { warn "The kitchen didn't fill"; GIVEUP=1; }
 
 # ---- one item --------------------------------------------------------------------------------------
+tap "^Not now$" 1 2
 tap "^Ground turkey$" 1 3
 shot 04-item
 tap "^Freezer$" -1 2

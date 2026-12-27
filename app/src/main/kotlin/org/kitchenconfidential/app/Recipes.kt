@@ -43,7 +43,8 @@ class Recipes(private val store: Store) {
             try {
                 toRestore?.let { l -> l.forEach { put(it.id, it.source, it.text) } }
                 toRestore = null
-                if (prefs.getInt("starter", 0) != BuildConfig.VERSION_CODE) addStarter()
+                val had = prefs.getInt("starter", 0)
+                if (had != BuildConfig.VERSION_CODE) { addStarter(); if (had != 0) again() }
                 state.value = read()
             } catch (e: Exception) {
                 Logs.error("opening the recipes", e)
@@ -84,8 +85,8 @@ class Recipes(private val store: Store) {
         put("id", id); put("src", src); put("title", title); put("meal", meal); put("minutes", minutes); put("servings", servings); put("image", image); put("needs", needs); put("body", body); put("added", added)
     }
 
-    private fun put(id: String, src: String, text: String, meal: Meal? = null): Card {
-        val c = Card.of(id, Cook.parse(text), src, store.book, meal, store.today())
+    private fun put(id: String, src: String, text: String, meal: Meal? = null, added: Int = store.today()): Card {
+        val c = Card.of(id, Cook.parse(text), src, store.book, meal, added)
         db.writableDatabase.insertWithOnConflict("recipe", null, row(id, src, c.title, c.meal.name, c.minutes, c.servings, c.image, c.needs.joinToString("\n") { it.line() }, text, c.added), SQLiteDatabase.CONFLICT_REPLACE)
         return c
     }
@@ -111,6 +112,13 @@ class Recipes(private val store: Store) {
         }
         prefs.edit().putInt("starter", BuildConfig.VERSION_CODE).apply()
         Logs.add("recipes", "Added $n starter recipes in ${System.currentTimeMillis() - t0} ms")
+    }
+
+    /** After an update the app may know more foods, or read amounts better: go through the saved recipes again. */
+    private fun again() {
+        val all = db.readableDatabase.rawQuery("SELECT id, src, body, added FROM recipe WHERE src NOT IN ('tabular', 'lorenz', 'public')", null).use { c -> List(c.count) { c.moveToNext(); SavedRecipe(c.getString(0), c.getString(1), c.getString(2)) to c.getInt(3) } }
+        for ((r, added) in all) put(r.id, r.source, r.text, added = added)
+        if (all.isNotEmpty()) Logs.add("recipes", "Read ${all.size} saved recipes again after the update")
     }
 
     // ---- one recipe --------------------------------------------------------------------------

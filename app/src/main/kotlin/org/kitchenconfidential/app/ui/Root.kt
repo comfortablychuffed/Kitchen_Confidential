@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.kitchenconfidential.app.Files
@@ -29,6 +30,7 @@ sealed class Page {
     class AddItem(val name: String = "", val food: Food? = null) : Page()
     class EditItem(val id: String) : Page()
     class Staples : Page()
+    class SetupHelp : Page()
     class SetupFile(val rows: List<SetupRow>) : Page()
     class Review : Page()
     class Photo(val file: String) : Page()
@@ -120,24 +122,34 @@ fun Root(store: Store, nav: Nav) {
                     }
                 }
             }
-            val top = nav.pages.lastOrNull()
-            BackHandler(top != null || nav.tab != Tab.KITCHEN) { if (top != null) nav.back() else nav.tab = Tab.KITCHEN }
-            Scaffold(
-                containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                snackbarHost = { SnackbarHost(snack, if (top != null) Modifier.navigationBarsPadding().padding(bottom = 64.dp) else Modifier) },
-                bottomBar = { if (top == null) Tabs(store, nav) },
-            ) { pad ->
-                val holder = rememberSaveableStateHolder()
-                CompositionLocalProvider(LocalTalking provides (snack.currentSnackbarData != null)) { Box(Modifier.fillMaxSize().padding(pad)) {
-                    if (top == null) holder.SaveableStateProvider(nav.tab.name) {
-                        when (nav.tab) {
-                            Tab.KITCHEN -> KitchenTab()
-                            Tab.RECIPES -> RecipesTab()
-                            Tab.GROCERIES -> GroceriesTab()
-                            Tab.MORE -> MoreTab()
-                        }
-                    } else holder.SaveableStateProvider(top.key) { PageView(top, nav) }
-                } }
+            // Everything counted in days starts over when the app is opened on another day.
+            var day by remember { mutableIntStateOf(store.today()) }
+            LifecycleResumeEffect(Unit) { day = store.today(); onPauseOrDispose {} }
+            key(day) { Screens(store, nav, snack) }
+        }
+    }
+}
+
+@Composable
+private fun Screens(store: Store, nav: Nav, snack: SnackbarHostState) {
+    val top = nav.pages.lastOrNull()
+    BackHandler(top != null || nav.tab != Tab.KITCHEN) { if (top != null) nav.back() else nav.tab = Tab.KITCHEN }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snack, if (top != null) Modifier.navigationBarsPadding().padding(bottom = 64.dp) else Modifier) },
+        bottomBar = { if (top == null) Tabs(store, nav) },
+    ) { pad ->
+        val holder = rememberSaveableStateHolder()
+        CompositionLocalProvider(LocalTalking provides (snack.currentSnackbarData != null)) {
+            Box(Modifier.fillMaxSize().padding(pad).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                if (top == null) holder.SaveableStateProvider(nav.tab.name) {
+                    when (nav.tab) {
+                        Tab.KITCHEN -> KitchenTab()
+                        Tab.RECIPES -> RecipesTab()
+                        Tab.GROCERIES -> GroceriesTab()
+                        Tab.MORE -> MoreTab()
+                    }
+                } else holder.SaveableStateProvider(top.key) { PageView(top, nav) }
             }
         }
     }
@@ -151,6 +163,7 @@ private fun PageView(p: Page, nav: Nav) {
         is Page.AddItem -> AddPage(p.name, p.food, back)
         is Page.EditItem -> EditPage(p.id, back)
         is Page.Staples -> StaplesPage(back)
+        is Page.SetupHelp -> SetupHelpPage(back)
         is Page.SetupFile -> SetupFilePage(p.rows, back)
         is Page.Review -> ReviewPage(back)
         is Page.Photo -> PhotoPage(p.file, back)

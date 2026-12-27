@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.kitchenconfidential.app.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.kitchenconfidential.app.Files
 import org.kitchenconfidential.core.*
 
 /** What most kitchens have, to tick off. One tap: a full one. More taps: half, a little, none. */
@@ -56,6 +61,52 @@ fun StaplesPage(onBack: () -> Unit) {
 }
 
 private val order = listOf(Category.SPICES, Category.BAKING, Category.OILS, Category.SAUCES, Category.DAIRY, Category.PRODUCE, Category.GRAINS, Category.CANNED, Category.MEAT, Category.SEAFOOD, Category.BAKERY, Category.FROZEN, Category.NUTS, Category.SNACKS, Category.DRINKS)
+
+private val ask = """
+Make a setup file for my kitchen app from this. List every food you can see, one line each, as a CSV file with these columns:
+
+name,counts_as,size,count,left,place,expires,opened,note
+
+- name: what the package says, with the brand
+- counts_as: the plain food a recipe would call it, like "chicken broth" or "black beans"
+- size: of one full package, like "15 oz", "1 gal", "12 count"
+- count: how many of the same
+- left: how full it is, like "half" or "80%". Leave it empty when it's full or sealed.
+- place: pantry, fridge or freezer
+- expires: a date you can read, like 2027-03-14. Leave it empty if you can't read one. Don't guess.
+- opened: yes, or empty
+- note: "unsure" and why, when you're not certain what something is
+
+Food only, no household things. Leave a size empty rather than guess it. Give me the file to download.
+""".trim()
+
+/** How to get a setup file made, and opening it. The same text is in docs/setup-file.md. */
+@Composable
+fun SetupHelpPage(onBack: () -> Unit) {
+    val store = LocalStore.current
+    val nav = LocalNav.current
+    val app = LocalContext.current
+    val open = rememberFilePicker { nav.incoming(store, it) }
+    Sheet("Setup file", onBack, bottom = { Wide("Open the file", icon = Ic.File) { open("*/*") } }) {
+        Note("A list of your kitchen that's made for you, then looked over here before anything is added.")
+        val steps = listOf(
+            "Film your shelves" to "Go slowly, one shelf at a time, labels facing the camera. The fridge, freezer and spice drawer too. Photos work as well.",
+            "Send it to Claude" to "Attach the video or photos in a chat, with the text below.",
+            "Open the file it gives you" to "Save it on this phone and open it here, or share it to this app.",
+        )
+        steps.forEachIndexed { i, (title, text) ->
+            Row(Modifier.padding(vertical = 8.dp)) {
+                Text("${i + 1}", Modifier.width(30.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                Column { Text(title, style = MaterialTheme.typography.titleMedium); Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        }
+        Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Quiet("Copy the text", icon = Ic.Paste) { app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Setup file", ask)); if (Build.VERSION.SDK_INT < 33) store.say("Copied") }
+            Quiet("Share it", icon = Ic.Share) { Files.shareText(app, ask, "Setup file for Kitchen Confidential") }
+        }
+        Ticket { Text(ask, style = MaterialTheme.typography.bodySmall) }
+    }
+}
 
 /** A setup file, looked over before it goes in: wrong names and amounts are fixed here. */
 @Composable

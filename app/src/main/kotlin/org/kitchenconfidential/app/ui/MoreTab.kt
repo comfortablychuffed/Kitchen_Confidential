@@ -40,7 +40,6 @@ fun MoreTab() {
     val nav = LocalNav.current
     val k by store.kitchen.collectAsStateWithLifecycle()
     val today = store.today()
-    val open = rememberFilePicker { nav.incoming(store, it) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { u -> if (u != null) store.say(if (Files.write(store.app, u, Setup.write(store.kitchen.value, store.book))) "Saved the list" else "The file couldn't be written") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Head("More")
@@ -54,7 +53,7 @@ fun MoreTab() {
             Item("Keep on hand", if (k.keep.isEmpty()) "Suggested when low or out" else "${k.keep.size} ${if (k.keep.size == 1) "food" else "foods"}", Ic.Box, onClick = { nav.go(Page.KeepList()) })
             Section("Filling the kitchen")
             Item("The basics", "Spices, baking, condiments, to tick off", Ic.List, onClick = { nav.go(Page.Staples()) })
-            Item("Open a setup file", "A list made from a video or photos of your shelves", Ic.File, onClick = { open("*/*") })
+            Item("Use a setup file", "Made for you from a video of your shelves", Ic.File, onClick = { nav.go(Page.SetupHelp()) })
             Item("Save the kitchen as a list", "A spreadsheet file, the same format", Ic.Save, onClick = { save.launch("kitchen-${Days.date(today)}.csv") })
             Section("The app")
             Item("Reminders", if (!k.settings.alerts || !Alerts.allowed(store.app)) "Off" else "Each day at ${clock(k.settings.alertAt)}", Ic.Bell, onClick = { nav.go(Page.AlertSettings()) })
@@ -261,7 +260,7 @@ fun SourcesPage(onBack: () -> Unit) {
     Sheet("Where recipes come from", onBack) {
         Section("On the phone")
         Item("Comes with the app", "${(by["tabular"] ?: 0) + (by["lorenz"] ?: 0) + (by["public"] ?: 0)} recipes")
-        Item("Yours and saved", "${cards.orEmpty().count { Recipes.own(it) }} recipes")
+        Item("Yours and saved", cards.orEmpty().count { Recipes.own(it) }.let { if (it == 1) "1 recipe" else "$it recipes" })
         Item("TheMealDB", if (busy != null) busy else if (meals == 0) "Several hundred dishes from around the world, with photos. A one-time download." else "$meals recipes")
         if (busy == null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Quiet(if (meals == 0) "Get them" else "Update") { store.recipes.getMealDb() }

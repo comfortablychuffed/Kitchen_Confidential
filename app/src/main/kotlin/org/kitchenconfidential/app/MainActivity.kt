@@ -2,6 +2,7 @@
 package org.kitchenconfidential.app
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -21,6 +22,12 @@ class MainActivity : ComponentActivity() {
         setContent { Root(store, nav) }
         if (state == null) handle(intent)
         lifecycleScope.launch(Dispatchers.IO) { Pictures.trim(applicationContext); store.tidy() }
+    }
+
+    /** Turning the phone, or dark mode coming on: the screens adapt, only the status bar has to be told. */
+    override fun onConfigurationChanged(c: Configuration) {
+        super.onConfigurationChanged(c)
+        enableEdgeToEdge()
     }
 
     override fun onNewIntent(i: Intent) {

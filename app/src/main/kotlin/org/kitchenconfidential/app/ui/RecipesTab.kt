@@ -91,7 +91,9 @@ fun RecipesTab() {
             Icon(Ic.Add, null); Spacer(Modifier.width(8.dp)); Text("Add a recipe", style = MaterialTheme.typography.titleMedium)
         }
     }
-    if (adding) AddSheet { adding = false }
+    // Kept here: the sheet is gone by the time the file is picked.
+    val open = rememberFilePicker { nav.incoming(store, it) }
+    if (adding) AddSheet({ open("*/*") }) { adding = false }
 }
 
 @Composable
@@ -165,16 +167,14 @@ fun span(minutes: Int): String = if (minutes < 60) "$minutes min" else if (minut
 /** The ways to add a recipe. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddSheet(onClose: () -> Unit) {
+private fun AddSheet(onFile: () -> Unit, onClose: () -> Unit) {
     val nav = LocalNav.current
-    val store = LocalStore.current
-    val open = rememberFilePicker { nav.incoming(store, it) }
     ModalBottomSheet(onClose, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
             Text("Add a recipe", style = MaterialTheme.typography.headlineSmall)
             Item("Search recipes online", "Or browse Budget Bytes, RecipeTin Eats and Skinnytaste here and tap Save", Ic.Web, onClick = { onClose(); nav.go(Page.Online()) })
             Item("Type, paste or photograph one", "A cookbook page, a card, a message", Ic.Edit, onClick = { onClose(); nav.go(Page.Write()) })
-            Item("Open a recipe file", "One someone shared (.cook), or a backup", Ic.File, onClick = { onClose(); open("*/*") })
+            Item("Open a recipe file", "One someone shared (.cook), or a backup", Ic.File, onClick = { onClose(); onFile() })
             Item("Scan a recipe's QR code", "From another phone with this app", Ic.Qr, onClick = { onClose(); nav.go(Page.Scan()) })
             Note("From a browser, use Share and pick Kitchen Confidential.")
         }
