@@ -150,6 +150,22 @@ class KitchenTest {
         assertEquals(4, act.check(b, b.groceries[0].id).packs.size)
     }
 
+    @Test fun checkedOffThenScanned() {
+        val a = act
+        var k = a.need(Kitchen(), "Milk")
+        k = a.check(k, k.groceries[0].id)
+        assertEquals(1, k.packs.size)
+        assertTrue(k.packs[0].listed)
+        k = a.add(k, NewPack("milk", "Great Value Whole Milk", Amt(0.5, U.GAL), barcode = "078742351865"))
+        assertEquals(1, k.packs.size)
+        assertEquals("Great Value Whole Milk", k.packs[0].label)
+        assertEquals(1, k.events.count { it.what == What.BUY })
+        assertEquals(listOf(k.packs[0].id), k.groceries[0].packs)
+        // A second carton is a second carton.
+        k = a.add(k, NewPack("milk", "Great Value Whole Milk", Amt(0.5, U.GAL), barcode = "078742351865"))
+        assertEquals(2, k.packs.size)
+    }
+
     @Test fun summary() {
         assertNull(act.summary(Kitchen()))
         var k = add(Kitchen(keep = setOf("egg")), "spinach", Amt(10.0, U.OZ), expires = today + 1)
@@ -201,6 +217,34 @@ class KitchenTest {
         assertEquals("milk", p.food)
         assertEquals(Amt(3.0, U.OZ), p.size)
         assertEquals("Brand 0 Product 2, Whole Milk", p.label)
+    }
+
+    @Test fun theShelfDecidesWhatAProductNameMeans() {
+        fun f(name: String, shelf: String?) = book.product(name, shelf)?.key
+        assertEquals("juice", f("Splash Blast Pineapple Mango Flavored Water Beverage", "Fruit & Vegetable Juice, Nectars & Fruit Drinks"))
+        assertEquals("canned-soup", f("Black Bean, Organic", "Canned Soup"))
+        assertEquals("chicken-broth", f("Swanson Chicken Broth", "Canned Soup"))
+        assertEquals("cookie", f("Orange European Biscuits", "Cookies & Biscuits"))
+        assertEquals("diced-tomato", f("Classic Diced Tomatoes", "Tomatoes"))
+        assertEquals("cheese", f("Peppadew & Chive", "Cheese"))
+        assertEquals("flavored-yogurt", f("Greek Yogurt, Strawberry", "Yogurt"))
+        assertEquals("greek-yogurt", f("Plain Nonfat Greek Yogurt", "Yogurt"))
+        assertEquals("cheddar", f("Low Fat, Sharp Cheddar", "Cheese"))
+        assertEquals("cheddar", f("Cheese, Wisconsin Sharp Cheddar", "Cheese"))
+        assertEquals("rice", f("Long grain rice", null))
+        assertNull(f("Claw Meat", "Canned Seafood"))
+        // Only for keeping track: never what a recipe asks for.
+        assertEquals(emptyList<String>(), Need.of(Ing("pork rinds"), book).foods)
+    }
+
+    @Test fun myFoodsWorkLikeOthers() {
+        val b = book.with(listOf(Food("my:elk-burger", "Elk burger", Category.MEAT, Place.FREEZER, "ground-beef")))
+        val elk = b.match("elk burger")!!
+        assertEquals("my:elk-burger", elk.key)
+        assertEquals(listOf("my:elk-burger", "ground-beef"), b.line(elk.key))
+        assertEquals(book["ground-beef"]!!.shelf, elk.shelf)
+        val k = Actions(b, today).add(Kitchen(), NewPack(elk.key, "Elk", Amt(1.0, U.LB)))
+        assertEquals(Got.HAVE, Matcher(b, Core.swaps, Stock(b, k.packs, emptySet(), today), Avoid()).check(Need("ground beef", listOf("ground-beef"), Amt(1.0, U.LB))).got)
     }
 
     @Test fun learnedProducts() {

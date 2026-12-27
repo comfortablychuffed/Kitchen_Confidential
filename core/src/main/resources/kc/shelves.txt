@@ -1,0 +1,151 @@
+# What a store's shelf says about a product: the USDA product list's food categories, and Open
+# Food Facts' tags. Product names are mostly flavors ("Pineapple Mango Water Beverage"), so the
+# shelf decides which foods the name may mean.
+# shelf (part of its name)|food when the name doesn't say|which kinds of food the name may mean|unless the name has one of these
+#   kinds: "sure" means always that food; empty means any; otherwise categories of foods.txt
+#   the first line that fits wins
+pizza mixes|side-mix|sure
+pizza sauce|pasta-sauce|canned,sauces
+ice cream|ice-cream|sure
+frozen dessert|ice-cream|sure
+popsicle|ice-cream|sure
+candy|candy|sure|baking;chocolate chip;morsel;candy melt
+confection|candy|sure
+chewing gum|candy|sure
+chocolate|candy|sure|baking;chip;morsel;cocoa powder;unsweetened;baker
+cake, cookie|cake-mix|sure|brownie mix
+bread & muffin mixes|cake-mix|baking,grains
+cakes, cupcakes|pastry|sure
+croissants|pastry|bakery,frozen
+pastries|pastry|bakery
+sweet bakery|pastry|bakery,snacks
+cookie|cookie|sure|dough
+biscuits and cakes|cookie|sure
+cracker|cracker|sure
+snack, energy|granola-bar|sure
+granola bar|granola-bar|sure
+energy bar|granola-bar|sure
+cereal bar|granola-bar|sure
+condensed soup|cream-soup|sure
+soup|canned-soup|sure|broth;stock;bouillon;consomme;cream of;base
+chili & stew|canned-chili|sure|kidney;chili bean
+frozen breakfast|frozen-meal|sure|waffle;pancake;french toast
+frozen pancakes|frozen-waffle|sure
+frozen dinners|frozen-meal|sure
+frozen meals|frozen-meal|sure
+frozen appetizers|frozen-meal|sure
+entrees, sides|ready-meal|sure
+ready-made|ready-meal|sure
+sandwich|ready-meal|sure
+prepared wraps|ready-meal|sure
+sushi|ready-meal|sure
+cooked & prepared|ready-meal|sure
+lunch snacks|ready-meal|sure
+deli salads|ready-meal|sure|hummus;guacamole;olive;pesto;salsa
+other deli|ready-meal|meat,dairy,sauces,bakery
+products / meals|ready-meal|sure
+pizza|frozen-pizza|sure
+pasta dinners|mac-and-cheese|sure
+flavored rice|side-mix|sure
+mexican dinner|side-mix|sure|shell;tortilla;tostada
+stuffing|side-mix|sure
+dry dinners|side-mix|sure
+chips, pretzels|snack|snacks
+popcorn, peanuts|snack|nuts,snacks
+nuts/seeds|other-nut|nuts,snacks
+other snacks|snack|snacks,nuts
+wholesome snacks|snack|snacks,nuts,canned
+snacks|snack|snacks,nuts
+sport drinks|drink|sure
+energy drinks|drink|sure
+energy, protein|drink|sure|powder
+soda|soda|sure
+carbonated|soda|sure
+powdered drinks|drink|sure|coffee;espresso;tea bag
+iced & bottle tea|drink|sure
+tea bags|tea|sure
+other drinks|drink|sure
+beverages - ready|drink|sure
+beverages  ready|drink|sure
+water enhancer|drink|sure
+juice, nectars|juice|sure|lemon juice;lime juice;orange juice;coconut milk;coconut cream;tomato juice
+fruit juice concentrate|mixed-berry|produce,frozen|juice;lemonade;limeade;concentrate;punch
+juice|juice|drinks|lemon juice;lime juice
+salad dressing|salad-dressing|sauces
+dips & salsa|other-sauce|sauces,canned
+ketchup, mustard|other-sauce|sauces,canned
+pasta & pizza sauce|pasta-sauce|canned,sauces
+gravy|gravy|sure
+cooking sauces|other-sauce|sauces,canned,oils,drinks
+ethnic sauces|other-sauce|sauces,canned,oils
+sauces/spreads|other-sauce|sauces,canned,oils,dairy
+other condiments|other-sauce|sauces,canned,oils,spices
+condiments|other-sauce|sauces,canned,oils,spices
+pickles, olives|pickle|canned,sauces
+cereal|cereal|grains,snacks
+breads & buns|bread|bakery
+savoury bakery|bread|bakery,snacks
+bread & dough||bakery,frozen,baking
+crusts & dough||bakery,frozen,baking,grains
+baking decorations|sprinkle|baking,sauces,dairy,nuts
+baking additives||baking,spices,oils
+mixes/supplies||baking,spices,grains
+gelatin|gelatin|sure|pectin
+pudding|gelatin|sure
+yogurt|flavored-yogurt|sure|plain;unflavored;unsweetened;traditional
+cheese|cheese|dairy
+plant based milk|plant-milk|dairy
+milk additives|creamer|sure
+milk|milk|dairy,canned,baking,oils,drinks
+butter & spread|margarine|dairy,oils
+cream||dairy
+egg|egg|dairy
+nut & seed butter|peanut-butter|sauces
+jam, jelly|jam|sure
+sweet spreads|jam|sauces,baking
+honey|honey|baking
+syrups|maple-syrup|baking,sauces
+sugar|sugar|baking
+frozen vegetables|mixed-vegetable|produce,frozen,canned
+canned vegetables|mixed-vegetable|canned,produce,frozen
+vegetables  prepared|mixed-vegetable|canned,produce,frozen,sauces
+vegetables - prepared|mixed-vegetable|canned,produce,frozen,sauces
+tomatoes|diced-tomato|canned,sauces
+bottled beans|pinto-bean|canned,produce
+canned fruit|canned-fruit|canned,produce,nuts
+frozen fruit|mixed-berry|produce,frozen
+pre-packaged fruit||produce,nuts,canned,frozen
+fruit - prepared|canned-fruit|canned,produce,nuts,frozen
+french fries|french-fry|sure
+canned tuna|tuna|sure
+canned seafood||seafood,canned
+seafood|white-fish|seafood,canned|cake;stick;breaded
+shellfish||seafood,canned
+fish ||seafood,canned
+canned meat|lunch-meat|meat,canned
+cold cuts|lunch-meat|meat
+salami|lunch-meat|meat
+sausages, hotdogs|sausage|meat
+bacon, sausages||meat
+poultry, chicken|chicken|meat
+vegetarian frozen|veggie-burger|sure
+frozen patties|veggie-burger|meat
+meats||meat,snacks
+meat/poultry||meat,snacks
+noodles|noodle|grains
+pasta|pasta|grains
+rice|rice|grains
+flours|flour|baking,grains
+other grains||grains,nuts,spices,canned
+seasoning mixes|seasoned-salt|spices,sauces,baking,oils
+herbs & spices|other-spice|spices,baking
+herbs/spices|other-spice|spices,baking,sauces,oils
+oils|vegetable-oil|oils,baking
+vinegar|vinegar|oils
+coffee|coffee|drinks|creamer
+alcohol|liquor|drinks
+water|water|drinks
+baby|baby-food|sure
+infant|baby-food|sure
+supplement|supplement|sure
+weight control|drink|sure

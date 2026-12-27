@@ -91,7 +91,7 @@ data class Product(
             val p = m["product"].asMap() ?: return null
             val name = p.str("product_name_en") ?: p.str("product_name") ?: p.str("generic_name") ?: return null
             val shelf = p.strs("categories_tags").asReversed().map { it.substringAfter(':').replace('-', ' ') }
-            val food = book.product(name) ?: shelf.firstNotNullOfOrNull { book.match(it) } ?: shelf.firstNotNullOfOrNull { s -> Shelves.of(s)?.let { book[it.food] } }
+            val food = book.product(name, shelf.firstOrNull { Shelves.of(it) != null }) ?: shelf.firstNotNullOfOrNull { book.match(it) }
             return Product(Names.title(name), p.str("brands")?.substringBefore(',')?.trim(), p.str("quantity")?.let { Amt.parse(it) }, shelf.firstOrNull(), food?.key, "Open Food Facts")
         }
     }

@@ -45,6 +45,8 @@ class Store(val app: Context) {
     val recipes = Recipes(this)
     val lookup = Lookup(app)
     private var backedUp: Kitchen? = null
+    /** The kitchen before the last change. */
+    private var last: Kitchen? = null
 
     init {
         state.value = load()
@@ -64,9 +66,13 @@ class Store(val app: Context) {
         val before = state.value
         val after = try { actions().change(before) } catch (e: Exception) { Logs.error("action", e); say("That didn't work. It's in the error log."); return }
         if (after === before) return
+        last = before
         set(after)
         if (say != null) talk.trySend(Message(say, before, after))
     }
+
+    /** A message about the change just made, with Undo. */
+    fun tell(text: String) { talk.trySend(Message(text, last, state.value)) }
 
     fun undo(m: Message) {
         // Only when nothing else happened since.

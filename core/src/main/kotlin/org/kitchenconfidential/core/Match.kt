@@ -20,7 +20,7 @@ data class Need(
         }
 
         fun of(i: Ing, book: FoodBook): Need {
-            val foods = (listOf(i.name) + i.or).mapNotNull { book.match(it)?.key }.distinct()
+            val foods = (listOf(i.name) + i.or).mapNotNull { book.match(it)?.takeIf { f -> !f.vague }?.key }.distinct()
             return Need(i.name, foods, i.amt, i.each, i.optional, i.loose)
         }
     }
@@ -109,6 +109,9 @@ class Standing(val card: Card, val checks: List<Check>, val soon: List<String>) 
     val named: Int = if (swaps == 0) 0 else Names.key(card.title).let { t -> short.count { c -> c.got == Got.SWAP && Names.words(c.need.name).lastOrNull()?.let { it in t } == true } }
 }
 
+/** An amount of a food to take out of the kitchen. */
+data class Taken(val food: String, val amt: Amt?, val each: Amt? = null)
+
 enum class Show(val label: String) { NOW("Make now"), SWAPS("With swaps"), ONE("Missing 1"), TWO("Missing 2"), ALL("All") }
 
 class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock: Stock, private val avoid: Avoid, private val closeOnly: Boolean = false) {
@@ -169,9 +172,13 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
     fun avoidedNeed(n: Need): Boolean = !avoid.empty && avoid.need(n, book)
 
     /** The recipes a filter shows, best first. */
-    fun list(cards: List<Card>, show: Show, meal: Meal? = null, use: String? = null, favorites: Set<String> = emptySet(), onlyFavorites: Boolean = false, hidden: Set<String> = emptySet(), query: String = "", maxMinutes: Int? = null): List<Standing> {
+    fun list(cards: List<Card>, show: Show, meal: Meal? = null, use: String? = null, favorites: Set<String> = emptySet(), onlyFavorites: Boolean = false, hidden: Set<String> = emptySet(), query: String = "", maxMinutes: Int? = null): List<Standing> =
+        lists(cards, meal, use, favorites, onlyFavorites, hidden, query, maxMinutes, listOf(show)).getValue(show)
+
+    /** The same for every filter at once: each recipe is held against the kitchen only once. */
+    fun lists(cards: List<Card>, meal: Meal? = null, use: String? = null, favorites: Set<String> = emptySet(), onlyFavorites: Boolean = false, hidden: Set<String> = emptySet(), query: String = "", maxMinutes: Int? = null, shows: List<Show> = Show.entries): Map<Show, List<Standing>> {
         val q = Names.words(query)
-        val out = ArrayList<Standing>()
+        val all = ArrayList<Standing>()
         for (c in cards) {
             if (c.id in hidden || c.needs.isEmpty()) continue
             if (meal != null && c.meal != meal) continue
@@ -180,20 +187,42 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
             if (use != null && c.needs.none { n -> n.foods.any { f -> f == use || f in book.line(use) } }) continue
             if (q.isNotEmpty() && !matches(c, q)) continue
             if (avoided(c)) continue
-            // A list of nothing but always-there things says nothing about this kitchen.
-            val s = stand(c)
-            val ok = when (show) {
-                Show.NOW -> s.missing == 0
-                Show.SWAPS -> s.blocked == 0 && s.swaps > 0
-                Show.ONE -> s.missing == 1
-                Show.TWO -> s.missing == 2
-                Show.ALL -> true
-            }
-            if (ok) out.add(s)
+            all.add(stand(c))
         }
-        return out.sortedWith(
-            compareBy<Standing>({ if (q.isNotEmpty()) title(it.card, q) else 0 }, { if (show == Show.ALL) it.missing.coerceAtMost(9) else it.blocked }, { if (it.card.id in favorites) 0 else 1 }, { it.named }, { -it.soon.size.coerceAtMost(3) }, { it.swaps }, { if (it.card.image != null) 0 else 1 }, { if (it.card.needs.size < 4) 1 else 0 }, { it.card.title.lowercase() }),
-        ).distinctBy { Names.key(it.card.title) + "|" + it.card.needs.size }
+        return shows.associateWith { show ->
+            all.filter { s ->
+                when (show) {
+                    Show.NOW -> s.missing == 0
+                    Show.SWAPS -> s.blocked == 0 && s.swaps > 0
+                    Show.ONE -> s.missing == 1
+                    Show.TWO -> s.missing == 2
+                    Show.ALL -> true
+                }
+            }.sortedWith(
+                compareBy<Standing>({ if (q.isNotEmpty()) title(it.card, q) else 0 }, { if (show == Show.ALL) it.missing.coerceAtMost(9) else it.blocked }, { if (it.card.id in favorites) 0 else 1 }, { it.named }, { -it.soon.size.coerceAtMost(3) }, { it.swaps }, { if (it.card.image != null) 0 else 1 }, { if (it.card.needs.size < 4) 1 else 0 }, { it.card.title.lowercase() }),
+            ).distinctBy { Names.key(it.card.title) + "|" + it.card.needs.size }
+        }
+    }
+
+    /**
+     * What an ingredient takes out of the kitchen when the recipe is made, `times` over, as
+     * written or with a swap. The amount is null when the recipe doesn't give one.
+     */
+    fun take(c: Check, times: Double = 1.0, swap: Option? = c.swap): List<Taken> {
+        val n = c.need
+        val a = n.amt?.takeIf { !n.loose }?.let { Amt(it.n * times, it.u) }
+        if (swap == null) return c.using?.takeIf { c.got == Got.HAVE || c.got == Got.SHORT }?.let { listOf(Taken(it, a, n.each)) } ?: emptyList()
+        val f = book[swap.swap.food]
+        return swap.swap.parts.zip(swap.here).mapNotNull { (p, here) ->
+            if (stock.isAlways(here)) return@mapNotNull null
+            val to = book[here]
+            val x = when {
+                a == null -> null
+                p.byVolume -> Amt(a.n * p.ratio, a.u)
+                else -> f?.grams(a, n.each)?.let { g -> to?.convert(Amt(g * p.ratio, U.G), if (a.u.container) U.OZ else a.u) ?: Amt(g * p.ratio / U.OZ.base, U.OZ) } ?: Amt(a.n * p.ratio, a.u)
+            }
+            Taken(here, x?.nice(), if (x?.u == a?.u) n.each else null)
+        }
     }
 
     private fun title(c: Card, q: List<String>): Int { val t = Names.key(c.title); return if (q.all { it in t }) 0 else 1 }

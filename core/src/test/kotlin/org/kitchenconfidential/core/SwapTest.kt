@@ -146,4 +146,19 @@ class SwapTest {
         val c = card("X", "2 (15 oz) cans black beans", "1 tbsp butter or margarine", "parsley (optional)")
         for (x in c.needs) assertEquals(x, Need.line(x.line()))
     }
+
+    @Test fun whatASwapTakes() {
+        val k = Actions(book, 100).let { a -> listOf("ground-turkey", "milk", "lemon", "onion").fold(Kitchen()) { x, f -> a.add(x, NewPack(f, f, book[f]!!.pack ?: Amt(1.0, U.EACH), 3)) } }
+        val m = Matcher(book, Core.swaps, Stock(book, k.packs, setOf("water"), 100), Avoid())
+        val beef = m.check(Need("ground beef", listOf("ground-beef"), Amt(1.0, U.LB)))
+        assertEquals(Got.SWAP, beef.got)
+        assertEquals(listOf(Taken("ground-turkey", Amt(2.0, U.LB))), m.take(beef, 2.0))
+        val buttermilk = m.take(m.check(Need("buttermilk", listOf("buttermilk"), Amt(1.0, U.CUP))))
+        assertEquals("milk", buttermilk[0].food)
+        assertTrue(buttermilk[0].amt.toString(), buttermilk[0].amt!!.let { it.u == U.CUP && it.n in 0.8..1.1 })
+        // As written, and nothing for what isn't there.
+        assertEquals(listOf(Taken("onion", Amt(1.0, U.EACH))), m.take(m.check(Need("onion", listOf("onion"), Amt(2.0, U.EACH))), 0.5))
+        assertEquals(emptyList<Taken>(), m.take(m.check(Need("shrimp", listOf("shrimp"), Amt(1.0, U.LB))), swap = null))
+        assertEquals(null, m.take(m.check(Need("onion", listOf("onion"))))[0].amt)
+    }
 }

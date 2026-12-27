@@ -97,12 +97,14 @@ data class Pack(
     val meal: Boolean = false,
     /** The amount got uncertain; the weekly review asks about it. */
     val check: Boolean = false,
+    /** Put here by checking it off the grocery list. Scanning the real one takes its place. */
+    val listed: Boolean = false,
 ) {
     val left: Double get() = if (size.n <= 0) 1.0 else (amt.n / size.n).coerceIn(0.0, 1.0)
 
     fun json(): JsonMap = mapOf(
         "id" to id, "food" to food, "label" to label, "n" to amt.n, "u" to amt.u.name, "size" to size.n, "place" to place.name, "added" to added, "expires" to expires,
-        "guessed" to guessed.or(null), "opened" to opened, "price" to price, "store" to store, "barcode" to barcode, "note" to note.ifEmpty { null }, "photo" to photo, "meal" to meal.or(null), "check" to check.or(null),
+        "guessed" to guessed.or(null), "opened" to opened, "price" to price, "store" to store, "barcode" to barcode, "note" to note.ifEmpty { null }, "photo" to photo, "meal" to meal.or(null), "check" to check.or(null), "listed" to listed.or(null),
     )
 
     companion object {
@@ -111,7 +113,7 @@ data class Pack(
             return Pack(
                 id = m.str("id") ?: return null, food = m.str("food") ?: return null, label = m.str("label") ?: "", amt = Amt(m.num("n") ?: return null, u), size = Amt(m.num("size") ?: m.num("n")!!, u),
                 place = Place.entries.firstOrNull { it.name == m.str("place") } ?: Place.PANTRY, added = m.int("added") ?: 0, expires = m.int("expires"), guessed = m.bool("guessed"), opened = m.int("opened"),
-                price = m.num("price"), store = m.str("store"), barcode = m.str("barcode"), note = m.str("note") ?: "", photo = m.str("photo"), meal = m.bool("meal"), check = m.bool("check"),
+                price = m.num("price"), store = m.str("store"), barcode = m.str("barcode"), note = m.str("note") ?: "", photo = m.str("photo"), meal = m.bool("meal"), check = m.bool("check"), listed = m.bool("listed"),
             )
         }
     }

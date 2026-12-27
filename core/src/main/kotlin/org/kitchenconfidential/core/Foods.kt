@@ -56,6 +56,8 @@ data class Food(
     val always: Boolean get() = 'b' in flags
     val main: Boolean get() = 'm' in flags
     val herb: Boolean get() = 'h' in flags
+    /** Only for keeping track ("Other snack"): having one never means having what a recipe asks for. */
+    val vague: Boolean get() = 'x' in flags
     val allergens: Set<Allergen> get() = Allergen.entries.filterTo(LinkedHashSet()) { it.code in flags }
     val mine: Boolean get() = key.startsWith("my:")
 
@@ -163,7 +165,11 @@ class FoodBook(builtIn: List<Food>, val custom: List<Food> = emptyList()) {
         if (w.size > longest) longest = w.size
     }
 
-    fun with(custom: List<Food>): FoodBook = FoodBook(base, custom)
+    /** With the person's own foods. One that works like another (elk burger, ground beef) weighs and keeps like it. */
+    fun with(custom: List<Food>): FoodBook = FoodBook(base, custom.map { f ->
+        val p = base.firstOrNull { it.key == f.parent }
+        if (p == null) f else f.copy(cup = f.cup ?: p.cup, pieces = f.pieces.ifEmpty { p.pieces }, shelf = if (f.shelf == Shelf()) p.shelf else f.shelf, pack = f.pack ?: p.pack, flags = f.flags.ifEmpty { p.flags.filter { it != 'c' } })
+    })
 
     operator fun get(key: String?): Food? = if (key == null) null else byKey[key]
 
@@ -214,12 +220,16 @@ class FoodBook(builtIn: List<Food>, val custom: List<Food> = emptyList()) {
 
     /** A shop product's food, from its name and (when known) the shelf it's sold on. */
     fun product(name: String, shelf: String? = null): Food? {
-        val hint = Shelves.of(shelf)
-        if (hint != null && hint.sure) return this[hint.food]
-        val parts = name.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
-        for (p in parts) match(p)?.let { return it }
-        match(name.replace(',', ' '))?.let { return it }
-        return this[hint?.food]
+        val rule = Shelves.of(shelf)
+        val low = " " + Names.fold(name).lowercase() + " "
+        val free = rule == null || rule.except(low)
+        if (!free && rule.sure) return this[rule.food]
+        fun ok(f: Food): Boolean = free || f.mine || rule.only.isEmpty() || f.category in rule.only || (f.herb && Category.SPICES in rule.only)
+        // "Low Sodium, Black Beans" and "Black Beans, Low Sodium": any part may be the one that says it,
+        // and "Cheese, Sharp Cheddar" is cheddar.
+        val parts = name.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.mapNotNull { match(it) }.filter { ok(it) }
+        val first = parts.firstOrNull() ?: match(name.replace(',', ' '))?.takeIf { ok(it) } ?: return this[rule?.food]
+        return parts.firstOrNull { it.key != first.key && first.key in line(it.key) } ?: first
     }
 
     /** For the picker: names that start with what was typed first, then names that contain it. */
@@ -284,38 +294,24 @@ class FoodBook(builtIn: List<Food>, val custom: List<Food> = emptyList()) {
     }
 }
 
-/**
- * Shop shelves (the USDA product list's food categories, and Open Food Facts' tags) as foods. Sure
- * ones win over the product's name, because there the name is mostly flavors: a "Peanut Butter &
- * Chocolate" bar is a bar, a "Tomato Basil" soup is soup.
- */
+/** Shop shelves as foods: resources/kc/shelves.txt. */
 object Shelves {
-    data class Hint(val food: String, val sure: Boolean)
+    class Rule(private val shelf: String, val food: String?, val sure: Boolean, val only: Set<Category>, private val unless: List<String>) {
+        fun fits(s: String) = shelf in s
+        /** The name says it's something else after all: "chicken broth" on the soup shelf. */
+        fun except(name: String): Boolean = unless.any { it in name }
+    }
 
-    private val rules = listOf(
-        "ice cream" to "ice-cream!", "frozen dessert" to "ice-cream!", "popsicle" to "ice-cream!", "candy" to "candy!", "confection" to "candy!", "chewing gum" to "candy!",
-        "cookie" to "cookie", "snack, energy" to "granola-bar!", "granola bar" to "granola-bar!", "energy bar" to "granola-bar!", "canned soup" to "canned-soup!", "other soups" to "canned-soup!", "soups" to "canned-soup!",
-        "chili & stew" to "canned-chili!", "frozen dinners" to "frozen-meal!", "frozen meals" to "frozen-meal!", "frozen appetizers" to "frozen-meal!", "entrees, sides" to "frozen-meal!", "ready-made" to "frozen-meal!",
-        "pizza sauce" to "pasta-sauce", "pizza" to "frozen-pizza!", "frozen breakfast" to "frozen-waffle!", "frozen pancakes" to "frozen-waffle!",
-        "chips, pretzels" to "potato-chip", "popcorn, peanuts" to "popcorn", "crackers" to "cracker!", "other snacks" to "granola-bar", "wholesome snacks" to "granola-bar",
-        "soda" to "soda!", "carbonated" to "soda!", "energy drinks" to "soda!", "energy, protein" to "protein-powder!", "sport drinks" to "soda!", "powdered drinks" to "soda", "iced & bottle tea" to "tea!", "tea bags" to "tea!",
-        "cakes, cupcakes" to "cookie!", "sweet rolls" to "croissant", "salad dressing & mayo" to "salad-dressing", "dips & salsa" to "salsa", "deli salads" to "hummus", "sandwiches" to "frozen-meal!",
-        "ketchup, mustard" to "bbq-sauce", "pasta & pizza sauce" to "pasta-sauce", "gravy" to "gravy!", "cooking sauces" to "hoisin", "ethnic sauces" to "hoisin",
-        "cereal" to "cereal", "breads & buns" to "bread", "bread & muffin mixes" to "pancake-mix", "cake, cookie & cupcake mixes" to "cake-mix!", "baking decorations" to "sprinkle", "gelatin" to "gelatin!", "pudding" to "gelatin!",
-        "yogurt" to "yogurt", "cheese" to "cheese", "plant based milk" to "plant-milk", "milk additives" to "powdered-milk", "milk" to "milk", "butter & spread" to "butter", "cream" to "heavy-cream", "eggs" to "egg",
-        "nut & seed butters" to "peanut-butter", "jam, jelly" to "jam!", "honey" to "honey", "syrups" to "maple-syrup", "sugar" to "sugar",
-        "frozen vegetables" to "mixed-vegetable", "canned vegetables" to "mixed-vegetable", "tomatoes" to "diced-tomato", "canned & bottled beans" to "pinto-bean", "canned fruit" to "canned-fruit", "frozen fruit" to "mixed-berry",
-        "french fries" to "french-fry!", "canned tuna" to "tuna!", "canned seafood" to "sardine", "fish & seafood" to "white-fish", "canned meat" to "lunch-meat",
-        "cold cuts" to "lunch-meat", "salami" to "lunch-meat", "sausages" to "sausage", "bacon" to "bacon", "poultry, chicken" to "chicken", "frozen patties" to "ground-beef", "other meats" to "beef", "vegetarian frozen meats" to "tempeh",
-        "pasta" to "pasta", "noodles" to "noodle", "rice" to "rice", "flours" to "flour", "stuffing" to "bread-crumb", "mexican dinner mixes" to "taco-shell",
-        "seasoning mixes" to "seasoned-salt", "herbs & spices" to "seasoned-salt", "oils" to "vegetable-oil", "vinegar" to "vinegar", "pickles, olives" to "pickle",
-        "juice" to "juice", "water" to "water", "coffee" to "coffee", "alcohol" to "liquor", "fruit & vegetable" to "canned-fruit",
-    )
+    private val rules: List<Rule> by lazy {
+        Core.text("shelves.txt").lines().filter { it.isNotBlank() && it[0] != '#' }.map { l ->
+            val p = l.split('|')
+            val kinds = p.getOrElse(2) { "" }
+            Rule(p[0], p[1].ifEmpty { null }, kinds == "sure", if (kinds == "sure" || kinds.isEmpty()) emptySet() else kinds.split(',').map { Category.of(it) }.toSet(), p.getOrElse(3) { "" }.split(';').filter { it.isNotEmpty() })
+        }
+    }
 
-    fun of(shelf: String?): Hint? {
+    fun of(shelf: String?): Rule? {
         val s = shelf?.lowercase()?.trim() ?: return null
-        if (s.isEmpty()) return null
-        val r = rules.firstOrNull { s.contains(it.first) } ?: return null
-        return Hint(r.second.removeSuffix("!"), r.second.endsWith("!"))
+        return if (s.isEmpty()) null else rules.firstOrNull { it.fits(s) }
     }
 }

@@ -6,7 +6,8 @@
 #   shelf life: p pantry, f fridge, z freezer, o once opened; d days, w weeks, m months, y years.
 #     Meat, fish, eggs, deli foods and broth follow the USDA/FDA cold storage chart
 #     (foodsafety.gov); the rest are typical times. They're only guesses: a date you type wins.
-#   flags: c on the setup checklist; b always there (water); m main protein; h herb or garnish
+#   flags: c on the setup checklist; b always there (water); m main protein; h herb or garnish;
+#     x only for keeping track: a recipe's ingredient never counts as it ("Other snack")
 #     allergens: D dairy, G wheat/gluten, N tree nuts, P peanuts, E egg, S soy, F fish, H shellfish, M sesame
 # Order doesn't matter. Lines starting with # are notes.
 
@@ -42,7 +43,7 @@ cauliflower|Cauliflower|produce|F||107|each=600;head=600;floret=15|f1w z10m|1 ea
 spinach|Spinach|produce|F||30|bunch=300;handful=30;bag=227;leaf=1|f5d z10m|10 oz|c|baby spinach, spinach leaf, frozen spinach, chopped spinach, fresh spinach
 kale|Kale|produce|F||30|bunch=200;leaf=25;handful=20|f5d z8m|1 bunch||lacinato kale, curly kale, baby kale, tuscan kale, dinosaur kale, cavolo nero
 collard|Collard and other greens|produce|F||36|bunch=300|f5d z8m|1 bunch||collard green, swiss chard, chard, mustard green, turnip green, beet green, rainbow chard
-lettuce|Lettuce|produce|F||47|each=500;head=500;leaf=10;bag=280;handful=25|f1w|1 head|c|romaine lettuce, iceberg lettuce, butter lettuce, green leaf lettuce, bibb lettuce, mixed green, salad green, spring mix, romaine, little gem lettuce, red leaf lettuce, boston lettuce, romaine heart, shredded lettuce, escarole, radicchio, endive, frisee, mesclun, microgreen, supergreen blend
+lettuce|Lettuce|produce|F||47|each=500;head=500;leaf=10;bag=280;handful=25|f1w|1 head|c|romaine lettuce, iceberg lettuce, butter lettuce, green leaf lettuce, bibb lettuce, mixed green, salad green, spring mix, romaine, little gem lettuce, red leaf lettuce, boston lettuce, romaine heart, shredded lettuce, escarole, radicchio, endive, frisee, mesclun, microgreen, supergreen blend, salad mix, spring mix salad, salad kit, garden salad, salad blend
 arugula|Arugula|produce|F||20|handful=15;bag=142|f4d|5 oz||rocket, baby arugula, watercress
 cabbage|Cabbage|produce|F||89|each=900;head=900;leaf=25|f4w|1 each||green cabbage, red cabbage, purple cabbage, coleslaw mix, shredded cabbage, savoy cabbage, cole slaw mix
 napa-cabbage|Napa cabbage|produce|F|cabbage|76|each=900;head=900;leaf=40|f2w|1 each||chinese cabbage
@@ -167,7 +168,7 @@ oat-milk|Oat milk|dairy|F|plant-milk|240||p6m f3w o8d|64 fl oz||full fat oat mil
 soy-milk|Soy milk|dairy|F|plant-milk|240||p6m f3w o8d|64 fl oz|S|unsweetened soy milk, soya milk
 buttermilk|Buttermilk|dairy|F||245||f2w z3m o10d|1 quart|D|low fat buttermilk, cultured buttermilk, kefir
 heavy-cream|Heavy cream|dairy|F||238||f3w z4m o8d|1 pint|cD|heavy whipping cream, whipping cream, double cream, cream, thickened cream, cold heavy cream, single cream, table cream
-half-and-half|Half-and-half|dairy|F||242||f3w z3m o8d|1 pint|D|half half, light cream, coffee creamer, creamer, half n half
+half-and-half|Half-and-half|dairy|F||242||f3w z3m o8d|1 pint|D|half half, light cream, coffee creamer, creamer, half n half, half and half milk and cream
 whipped-cream|Whipped cream|dairy|F||60||f3w z3m o2w|7 oz|D|whipped topping, cool whip, cream whipped, canned whipped cream
 sour-cream|Sour cream|dairy|F||230||f3w o2w|16 oz|cD|creme fraiche, crème fraîche, mexican crema, crema, light sour cream
 yogurt|Yogurt|dairy|F||245|each=170;container=170|f2w z2m o7d|32 oz|cD|plain yogurt, vanilla yogurt, natural yogurt, whole milk yogurt, yoghurt, plain whole milk yogurt, creamy vegan yogurt
@@ -246,7 +247,7 @@ black-bean|Black beans|canned|P||172|can=425|p3y f4d z4m o4d|15 oz|c|canned blac
 kidney-bean|Kidney beans|canned|P||177|can=425|p3y f4d z4m o4d|15 oz|c|red kidney bean, dark red kidney bean, chili bean, red bean, adzuki bean
 pinto-bean|Pinto beans|canned|P||171|can=425|p3y f4d z4m o4d|15 oz||dried pinto bean, canned pinto bean, bean, cranberry bean
 white-bean|White beans|canned|P||179|can=425|p3y f4d z4m o4d|15 oz||cannellini bean, great northern bean, navy bean, butter bean, lima bean, white kidney bean, gigante bean, fava bean, broad bean
-chickpea|Chickpeas|canned|P||164|can=425|p3y f4d z4m o4d|15 oz|c|garbanzo bean, garbanzo, canned chickpea, dried chickpea, cooked chickpea, aquafaba
+chickpea|Chickpeas|canned|P||164|can=425|p3y f4d z4m o4d|15 oz|c|garbanzo bean, garbanzo, canned chickpea, dried chickpea, cooked chickpea, aquafaba, chick pea, ceci bean
 refried-bean|Refried beans|canned|P||240|can=454|p2y f4d o4d|16 oz||refried black bean
 baked-bean|Baked beans|canned|P||254|can=454|p2y f4d o4d|16 oz||pork and bean, canned baked bean
 lentil|Lentils|canned|P||192|can=425|p2y f4d o1y|1 lb||brown lentil, green lentil, red lentil, french lentil, puy lentil, black lentil, cooked lentil, dried lentil, component lentil, masoor dal, whole masoor, red split lentil, dal
@@ -271,7 +272,7 @@ pickle|Pickles|canned|P||150|each=65;spear=35;slice=7|p1y f3m o2m|24 oz|c|dill p
 relish|Relish|sauces|P||245||p18m o6m|10 oz||sweet pickle relish, pickle relish, dill relish
 pickled-pepper|Pickled peppers|canned|P||136|each=10|p1y f3m o2m|12 oz||pickled jalapeno, pepperoncini, banana pepper, pickled jalape os, pickled jalapeño, giardiniera
 pickled-onion|Pickled onions|canned|F||150||f3w o3w|12 oz||pickled red onion, component pickled onion, cocktail onion
-sauerkraut|Sauerkraut and kimchi|canned|F||142|jar=454|p1y f4m o1m|16 oz||kimchi
+sauerkraut|Sauerkraut and kimchi|canned|F||142|jar=454|p1y f4m o1m|16 oz||kimchi, kimchi cabbage, cabbage kimchi, napa cabbage kimchi, spicy kimchi
 chicken-broth|Chicken broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z3m o4d|32 fl oz|c|chicken stock, bone broth, low sodium chicken broth, chicken bone broth, broth, stock, turkey stock, turkey broth
 beef-broth|Beef broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z3m o4d|32 fl oz|c|beef stock, beef bone broth, beef consomme, veal stock
 vegetable-broth|Vegetable broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z3m o4d|32 fl oz||vegetable stock, veggie broth, mushroom broth, dashi, vegetable bouillon broth, fish stock, seafood stock, veggie stock, veg stock
@@ -312,7 +313,7 @@ honey|Honey|baking|P||340||p5y o3y|12 oz|c|raw honey, liquid honey, runny honey,
 maple-syrup|Maple and pancake syrup|baking|P||315||p2y f1y o1y|12 fl oz|c|pure maple syrup, pancake syrup, syrup
 corn-syrup|Corn syrup|baking|P||328||p3y o1y|16 fl oz||light corn syrup, dark corn syrup, golden syrup, glucose syrup, simple syrup, brown rice syrup
 molasses|Molasses|baking|P||337||p2y o1y|12 fl oz||blackstrap molasses, dark molasses, unsulphured molasses, pomegranate molasses, treacle, black treacle
-agave|Agave|baking|P||336||p3y o1y|11 oz||agave nectar, agave syrup, date syrup, stevia, monk fruit sweetener, erythritol, sweetener, sugar substitute, monk fruit, swerve
+agave|Agave|baking|P||336||p3y o1y|11 oz||agave nectar, agave syrup, date syrup, stevia, monk fruit sweetener, erythritol, sweetener, sugar substitute, monk fruit, swerve, sucralose, zero calorie sweetener, no calorie sweetener
 shortening|Shortening|baking|P||191||p1y o8m|48 oz||vegetable shortening, crisco
 lard|Lard and bacon fat|oils|F||205||p6m f1y o6m|1 lb||bacon fat, bacon grease, bacon dripping, beef tallow, tallow, schmaltz, duck fat, chicken fat, frying fat, dripping
 powdered-milk|Powdered milk|baking|P||128||p18m o3m|26 oz|D|milk powder, dry milk, nonfat dry milk, dry milk powder, buttermilk powder, skim milk powder
@@ -329,7 +330,7 @@ frosting|Frosting|baking|P||275|can=454;container=454|p1y f2w o2w|16 oz||vanilla
 
 # --- spices and dried herbs
 salt|Salt|spices|P||273|pinch=0.4|p10y o10y|26 oz|c|kosher salt, sea salt, table salt, flaky salt, fine sea salt, coarse salt, diamond crystal salt, salt pepper, salt black pepper, salt ground black pepper, flaky sea salt, morton salt, himalayan salt, pink salt, salt flake, maldon salt, coarse sea salt, salt cracked black pepper, morton kosher salt, salt ground pepper, fine salt, pickling salt, pink himalayan salt, flaky, fleur de sel
-pepper|Black pepper|spices|P||110|each=0.05;pinch=0.3;grind=0.1|p4y o3y|3 oz|c|black pepper, ground black pepper, ground pepper, black peppercorn, peppercorn, cracked black pepper, whole black peppercorn, coarse black pepper, black pepper powder, freshly ground pepper, fresh cracked pepper, whole peppercorn, freshly cracked pepper, cracked pepper, fresh pepper, freshly cracked black pepper
+pepper|Black pepper|spices|P||110|each=0.05;pinch=0.3;grind=0.1|p4y o3y|3 oz|c|black pepper, ground black pepper, ground pepper, black peppercorn, peppercorn, cracked black pepper, whole black peppercorn, coarse black pepper, black pepper powder, freshly ground pepper, fresh cracked pepper, whole peppercorn, freshly cracked pepper, cracked pepper, fresh pepper, freshly cracked black pepper, black peppercorn grinder, peppercorn grinder, pepper grinder
 white-pepper|White pepper|spices|P||110||p4y o3y|2 oz||ground white pepper, white pepper powder, pink peppercorn
 garlic-powder|Garlic powder|spices|P||155||p3y o2y|3 oz|c|granulated garlic, dried garlic, garlic granule
 garlic-salt|Garlic salt|spices|P||240||p3y o2y|5 oz||garlic pepper, onion salt
@@ -455,7 +456,7 @@ french-fry|Fries and hash browns|frozen|Z||110|bag=907|f3d z10m|28 oz|c|french f
 ice-cream|Ice cream|frozen|Z||140|scoop=70|z4m o6w|48 fl oz|cD|vanilla ice cream, gelato, sherbet, sorbet, frozen yogurt, popsicle, chocolate ice cream
 frozen-pizza|Frozen pizza|frozen|Z||240|each=600|f3d z4m|1 each|cGD|pizza
 frozen-waffle|Frozen waffles and breakfast|frozen|Z||60|each=35|f3d z4m|10 each|G|waffle, frozen pancake, breakfast sandwich, frozen breakfast burrito
-frozen-meal|Frozen meals and snacks|frozen|Z||240|each=280|f3d z5m|1 each|c|frozen dinner, frozen burrito, chicken nugget, frozen dumpling, potsticker, pot sticker, frozen meatball, meatball, corn dog, pizza roll, egg roll, spring roll, frozen lasagna, chicken patty, popcorn chicken, breaded chicken
+frozen-meal|Frozen meals and snacks|frozen|Z||240|each=280|f3d z5m|1 each|c|frozen dinner, frozen burrito, chicken nugget, frozen dumpling, potsticker, pot sticker, frozen meatball, meatball, corn dog, pizza roll, egg roll, spring roll, frozen lasagna, chicken patty, popcorn chicken, breaded chicken, chicken tender fritter, mozzarella stick, fish stick
 
 # --- drinks
 water|Water|drinks|P||237|ice=20;each=20;bottle=500|p2y|24 each|b|cold water, warm water, boiling water, hot water, ice water, lukewarm water, cool water, tap water, filtered water, cup water, pasta water, ice, ice cube, water room temperature, bottled water, room temperature water, tepid water, cold tap water, crushed ice, reserved pasta water, icy water
@@ -464,3 +465,16 @@ tea|Tea|drinks|P||20|bag=2;each=2|p2y o1y|20 each|c|black tea, green tea, tea ba
 orange-juice|Orange juice|drinks|F||248||p6m f2w z8m o8d|52 fl oz|c|fresh orange juice, squeezed orange juice, orange juice concentrate, frozen orange juice concentrate
 juice|Other juice|drinks|F||248||p9m f2w o8d|64 fl oz||apple juice, apple cider, pineapple juice, cranberry juice, lemonade, tomato juice, pomegranate juice, grape juice, unsweetened pomegranate juice, vegetable juice, v8 juice, fruit juice, white grape juice, clamato, carrot juice, coconut water
 soda|Soda and sparkling water|drinks|P||240|each=355;can=355|p9m o2d|12 each|c|cola, coca cola, ginger ale, sprite, club soda, sparkling water, lemon lime soda, coke, root beer, seltzer, soda water, tonic water, ginger beer, dr pepper, sparkling mineral water, soda pop, energy drink, sports drink, gatorade, carbonated water
+
+# --- things to keep track of that no recipe asks for by name
+snack|Other snack|snacks|P||120||p4m o1m|8 oz|x|trail mix, snack mix, rice cake, fruit snack, fruit leather, cheese puff, cheese curl, pork rind, veggie straw
+other-sauce|Other sauce|sauces|P||240||p1y f1y o2m|12 oz|x|
+drink|Other drink|drinks|P||240||p6m f1m o7d|32 fl oz|x|sports drink, energy drink, protein shake, iced tea, lemonade, drink mix, hot cocoa mix, hot chocolate mix, kombucha, chocolate milk, strawberry milk, eggnog
+pastry|Cakes and pastries|bakery|P||120|each=60|p5d f10d z3m|14 oz|GDEx|muffin, donut, danish, cinnamon roll, snack cake, cupcake, pound cake, angel food cake
+ready-meal|Ready-made food|meals|F||240|each=300|f4d z2m|1 each|x|deli salad, potato salad, coleslaw, rotisserie meal, sushi, sandwich
+side-mix|Boxed side dish|grains|P||180||p18m o2m|6 oz|Gx|rice mix, stuffing mix, hamburger helper, pasta side, instant mashed potato, scalloped potato mix
+flavored-yogurt|Flavored yogurt|dairy|F||245|each=150|f2w z2m o5d|5.3 oz|Dx|vanilla yogurt, strawberry yogurt, fruit yogurt
+creamer|Coffee creamer|dairy|F||240||p6m f1m o2w|32 fl oz|D|non dairy creamer, liquid creamer, powdered creamer
+veggie-burger|Veggie burgers and meatless|frozen|Z||140|each=71;patty=71|f7d z8m|10 oz|S|veggie patty, black bean burger, garden burger, plant based burger, meatless crumble, vegetarian sausage, impossible burger, beyond burger, meatless meatball, seitan
+baby-food|Baby food|other|P||||p1y o2d|4 oz|x|
+supplement|Supplements|other|P||||p1y|1 each|x|vitamin

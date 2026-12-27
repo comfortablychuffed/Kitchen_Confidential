@@ -77,8 +77,7 @@ private class Products(private val zip: ZipFile) {
         check(pl.find("999999999993") == null)
         val known = some.take(20000).count { it.product(book).food != null }
         println("product list: ${pl.count} products, ${out.length() / 1024 / 1024} MB; a food for ${known / 200}% of them, a size for ${list.count { it.size.isNotEmpty() } * 100L / list.size}%")
-        println("=====SAMPLE====="); for (r in some.take(4000)) println("S|${r.name}|${r.brand}|${r.size}|${r.shelf}"); println("=====END=====")
-        for (r in some.take(1)) { val p = r.product(book); println("  ${r.code} ${p.label} | ${r.size} | ${r.shelf} -> ${p.food}") }
+        for (r in some.take(80)) { val p = r.product(book); println("  ${r.code} ${p.label} | ${r.size} | ${r.shelf} -> ${p.food}") }
         println("shelves with no food for many products: " + some.take(20000).filter { it.product(book).food == null }.groupingBy { it.shelf }.eachCount().entries.sortedByDescending { it.value }.take(40).joinToString { "${it.key} ${it.value}" })
         check(pl.count > 200_000) { "too few products" }
     }

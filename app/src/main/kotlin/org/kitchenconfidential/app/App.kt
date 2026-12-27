@@ -45,7 +45,7 @@ class App : Application() {
         val last = seen.getLong("exit", 0)
         try {
             val all = getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(packageName, 0, 8).filter { it.timestamp > last }
-            for (x in all.reversed()) {
+            for (x in all.asReversed()) {
                 val why = when (x.reason) {
                     ApplicationExitInfo.REASON_CRASH -> "crashed"
                     ApplicationExitInfo.REASON_CRASH_NATIVE -> "crashed in a library"

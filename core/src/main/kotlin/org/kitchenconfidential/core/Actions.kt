@@ -44,6 +44,19 @@ class Actions(val book: FoodBook, val today: Int, private val newId: () -> Strin
     // ---- packages ----------------------------------------------------------------------------
 
     fun add(k: Kitchen, n: NewPack): Kitchen {
+        if (n.barcode == null) return put(k, n)
+        // Checked off in the store, scanned at home: that's the same package, not another one.
+        var from = k
+        val instead = k.packs.filter { it.listed && today - it.added <= 3 && (it.food in book.line(n.food) || n.food in book.line(it.food)) }.take(n.count.coerceAtLeast(1))
+        for (p in instead) from = remove(from, p.id)
+        val out = put(from, n)
+        if (instead.isEmpty()) return out
+        val old = instead.map { it.id }.toSet()
+        val new = out.packs.map { it.id }.filter { id -> k.packs.none { it.id == id } }
+        return out.copy(groceries = out.groceries.map { g -> if (g.packs.any { it in old }) g.copy(packs = g.packs.filter { it !in old } + new) else g })
+    }
+
+    private fun put(k: Kitchen, n: NewPack): Kitchen {
         val f = food(n.food)
         val place = n.place ?: f?.place ?: Place.PANTRY
         val count = n.count.coerceIn(1, 200)
@@ -238,6 +251,7 @@ class Actions(val book: FoodBook, val today: Int, private val newId: () -> Strin
             val before = k.packs.map { it.id }.toSet()
             out = add(k, NewPack(f.key, last?.label ?: f.name, size, times.coerceIn(1, 24), store = k.settings.store))
             made = out.packs.map { it.id }.filter { it !in before }
+            out = out.copy(packs = out.packs.map { if (it.id in made) it.copy(listed = true) else it })
         }
         return out.copy(groceries = out.groceries.map { if (it.id == id) it.copy(done = true, packs = made) else it })
     }

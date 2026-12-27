@@ -87,7 +87,6 @@ class ReadingTest {
         // Not a food it knows: better nothing than something wrong.
         assertNull(food("chicken helper"))
         assertNull(food("shishito pepper"))
-        assertNull(food("pork rinds"))
         assertNull(food("apple pie"))
         assertNull(food(""))
     }

@@ -3,7 +3,11 @@ plugins {
 }
 
 kotlin {
-    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        // Only what Java 17 has: newer list functions don't exist on older phones.
+        freeCompilerArgs.add("-Xjdk-release=17")
+    }
 }
 
 java {
