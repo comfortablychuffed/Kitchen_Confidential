@@ -31,7 +31,7 @@ texts() { python3 "$HERE/ui.py" texts "$OUT/ui.xml" | head -${1:-40} | tr '\n' '
 sees() { python3 "$HERE/ui.py" texts "$OUT/ui.xml" | grep -qE "$1"; }
 applog() { adb shell cat /data/data/$PKG/files/log.tsv 2> /dev/null | cut -f2-; }
 # the app may have been left by a "back" too many
-front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q "$PKG\|documentsui\|DocumentsUI\|picker"; }
+front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -qiE "$PKG|documentsui|picker|camera"; }
 # taps the Nth thing on the screen whose text or description fits; waits for it a few seconds
 tap() {
   local hit
@@ -79,7 +79,7 @@ sees "Kitchen" || { sleep 15; dump; }
 sees "Kitchen" || { warn "The app never came up: $(texts 10)"; adb logcat -d | tail -200; exit 0; }
 tap "Use a setup file" 1 3
 shot 01b-setup-help
-tap "Open the file" 1 5
+tap "^Open the file$" 1 5
 dump
 sees "^setup.csv$" || { tap "Show roots" 1 2; tap "^Downloads?$" 1 3; }
 tap "^setup.csv$" 1 5
@@ -95,11 +95,15 @@ sees "Ground turkey|Leftovers|Produce" || { warn "The kitchen didn't fill"; GIVE
 
 # ---- one item --------------------------------------------------------------------------------------
 tap "^Not now$" 1 2
+tap "^Search$" 1 1
+field "turkey"
+shot 03b-search
 tap "^Ground turkey$" 1 3
 shot 04-item
 tap "^Freezer$" -1 2
 shot 05-item-frozen
 back 2
+dump; sees "Close search" && tap "Close search" 1 1
 tap "^Use soon" 1 2
 shot 06-soon
 tap "^Use soon" 1 2
@@ -107,7 +111,6 @@ tap "Add by hand" 1 2
 field "bananas"
 shot 06b-add-find
 tap "Bananas" 1 2
-back 1
 shot 06c-add
 tap "^Add$" -1 3
 
@@ -154,7 +157,7 @@ note "After: $(python3 "$HERE/ui.py" texts "$OUT/ui.xml" | grep -E "Took out|Und
 alive "making a recipe"
 tap "^Favorite$" 1 1
 for _ in 1 2 3; do adb shell input swipe 540 700 540 1900 200; done; sleep 1
-if tap "missing on the grocery list|Put it on the grocery list" 1 2; then shot 17-missing; fi
+dump; if sees "missing on the grocery list|Put it on the grocery list"; then tap "missing on the grocery list|Put it on the grocery list" 1 2; shot 17-missing; fi
 back 2
 
 # ---- groceries ------------------------------------------------------------------------------------------
@@ -170,7 +173,7 @@ note "Groceries: $(texts 24)"
 tap "^More$" -1 3
 tap "^The basics$" 1 3
 tap "^Allspice$|^Cardamom$|^Cayenne pepper$|^Cayenne$" 1 1
-tap "^Nutmeg$" 1 1; tap "^Nutmeg$" 1 1
+tap "^Cumin$" 1 1; tap "^Dried basil$" 1 1; tap "^Dried basil$" 1 1
 shot 19b-basics
 tap "^Add [0-9]+$" 1 3
 tap "^Recipes$" -1 3
@@ -207,13 +210,55 @@ sleep 4
 shot 23-pasted
 dump
 note "Shared text: $(texts 20)"
-back 1
 tap "^Save$" -1 4
 shot 24-saved
 dump
 note "Saved: $(texts 24)"
-if tap "missing on the grocery list|Put it on the grocery list" 1 2; then shot 25-missing; fi
+dump; if sees "missing on the grocery list|Put it on the grocery list"; then tap "missing on the grocery list|Put it on the grocery list" 1 2; shot 25-missing; fi
 back 1
+
+# ---- a backup file, written and read back --------------------------------------------------------------
+tap "^More$" -1 2
+dump; sees "^Backup$" || down
+tap "^Backup$" 1 2
+tap "Choose where" 1 5
+dump
+note "Where to save: $(texts 30)"
+tap "^(SAVE|Save)$" -1 6
+shot 26-backup-on
+F=$(adb shell "ls -l '/sdcard/Download/Kitchen Confidential backup.zip'" 2>&1 | tail -1)
+note "Backup file: $F"
+tap "Open a backup" 1 5
+dump
+sees "Kitchen Confidential backup.zip" || { tap "Show roots" 1 2; tap "^Downloads?$" 1 3; }
+tap "^Kitchen Confidential backup.zip$" 1 5
+shot 27-restore
+dump
+note "Restore: $(texts 40 | grep -oE "The backup has[^|]*")"
+tap "^Restore$" -1 4
+shot 28-restored
+dump
+note "Restored: $(texts 12)"
+alive "the backup"
+
+# ---- a photo for the review ------------------------------------------------------------------------------
+tap "Photo for the weekly review" 1 8
+dump
+note "Camera: $(texts 20)"
+shot 29-camera
+tap "Shutter|shutter|Take photo" 1 4
+tap "^Done$|^OK$|Accept|Confirm" 1 5
+shot 29b-after-photo
+note "Photos kept: $(adb shell ls /data/data/$PKG/files/photos 2> /dev/null | wc -l)"
+adb shell am start -n $PKG/.MainActivity --es open review > /dev/null; sleep 4
+shot 29c-review-photo
+back 1
+
+# ---- on its side --------------------------------------------------------------------------------------------
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4
+shot 29d-sideways
+adb shell settings put system user_rotation 0; sleep 3
+alive "turning the phone"
 
 if [ -n "$ONLINE" ]; then
   tap "^Recipes$" -1 3
