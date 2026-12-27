@@ -12,6 +12,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 import org.kitchenconfidential.app.Pictures
 import org.kitchenconfidential.app.Store
 import org.kitchenconfidential.core.*
@@ -170,10 +173,12 @@ fun Field(value: String, label: String, modifier: Modifier = Modifier, hint: Str
 
 /** A search box, filled in rather than outlined. */
 @Composable
-fun Find(value: String, hint: String, modifier: Modifier = Modifier, onDone: () -> Unit = {}, onChange: (String) -> Unit) {
+fun Find(value: String, hint: String, modifier: Modifier = Modifier, ready: Boolean = false, onDone: () -> Unit = {}, onChange: (String) -> Unit) {
     val focus = LocalFocusManager.current
+    val here = remember { FocusRequester() }
+    if (ready) LaunchedEffect(Unit) { delay(120); runCatching { here.requestFocus() } }
     TextField(
-        value, onChange, modifier.fillMaxWidth().heightIn(min = 50.dp), placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, leadingIcon = { Icon(Ic.Search, null) },
+        value, onChange, modifier.focusRequester(here).fillMaxWidth().heightIn(min = 50.dp), placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, leadingIcon = { Icon(Ic.Search, null) },
         trailingIcon = if (value.isEmpty()) null else ({ Act(Ic.Close, "Clear") { onChange("") } }), shape = RoundedCornerShape(14.dp),
         colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); onDone() }),

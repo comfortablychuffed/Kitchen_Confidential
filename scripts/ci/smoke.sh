@@ -176,7 +176,7 @@ tap "^Allspice$|^Cardamom$|^Cayenne pepper$|^Cayenne$" 1 1
 tap "^Cumin$" 1 1; tap "^Dried basil$" 1 1; tap "^Dried basil$" 1 1
 shot 19b-basics
 tap "^Add [0-9]+$" 1 3
-tap "^Recipes$" -1 3
+tap "^Recipes$" -1 12
 tap "Add a recipe" 1 2
 shot 19c-add-recipe
 back 1

@@ -96,7 +96,7 @@ fun KitchenTab() {
                 item(key = "start") { Start() }
                 return@LazyColumn
             }
-            if (find) item(key = "find") { Find(query, "Search the kitchen", Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { query = it } }
+            if (find) item(key = "find") { Find(query, "Search the kitchen", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), ready = true) { query = it } }
             item(key = "banner") { Banners(k) }
             item(key = "chips") {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

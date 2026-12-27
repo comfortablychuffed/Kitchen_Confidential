@@ -132,7 +132,12 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
         Found(here, options)
     }
 
-    private fun options(n: Need): List<Option> = n.foods.flatMap { find(it).options }.distinctBy { it.here }.sortedBy { if (it.swap.mine) 0 else if (it.swap.level == Closeness.CLOSE) 1 else 2 }
+    private fun options(n: Need): List<Option> {
+        // For a whole cut another whole cut comes before ground meat, and the other way around.
+        val ground = n.foods.firstOrNull()?.startsWith("ground-") == true
+        return n.foods.flatMap { find(it).options }.distinctBy { it.here }
+            .sortedWith(compareBy({ if (it.swap.mine) 0 else if (it.swap.level == Closeness.CLOSE) 1 else 2 }, { o -> if (o.here.any { book[it]?.main == true && it.startsWith("ground-") != ground }) 1 else 0 }))
+    }
 
     /** Up to a quarter cup of a fresh herb. */
     private fun fewHerbs(n: Need): Boolean {
@@ -189,8 +194,10 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
             if (avoided(c)) continue
             all.add(stand(c))
         }
+        // The same dish from two places is shown once: the favorite, then the person's own, then any.
+        val once = all.groupBy { Names.key(it.card.title) + "|" + it.card.needs.size }.values.map { l -> if (l.size == 1) l[0] else l.minBy { if (it.card.id in favorites) 0 else if (it.card.source == "mine") 1 else 2 } }
         return shows.associateWith { show ->
-            all.filter { s ->
+            once.filter { s ->
                 when (show) {
                     Show.NOW -> s.missing == 0
                     Show.SWAPS -> s.blocked == 0 && s.swaps > 0
@@ -200,7 +207,7 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
                 }
             }.sortedWith(
                 compareBy<Standing>({ if (q.isNotEmpty()) title(it.card, q) else 0 }, { if (show == Show.ALL) it.missing.coerceAtMost(9) else it.blocked }, { if (it.card.id in favorites) 0 else 1 }, { it.named }, { -it.soon.size.coerceAtMost(3) }, { it.swaps }, { if (it.card.image != null) 0 else 1 }, { if (it.card.needs.size < 4) 1 else 0 }, { it.card.title.lowercase() }),
-            ).distinctBy { Names.key(it.card.title) + "|" + it.card.needs.size }
+            )
         }
     }
 

@@ -88,8 +88,15 @@ class Actions(val book: FoodBook, val today: Int, private val newId: () -> Strin
         return change(k, id) { now }.copy(events = trim(e))
     }
 
-    /** Using some of a sealed package opens it, and an opened one doesn't keep as long. */
-    private fun touch(p: Pack): Pack = if (p.opened != null || p.meal || food(p.food)?.shelf?.opened == null) p else open(p)
+    /**
+     * Using some of a sealed package opens it, and an opened one doesn't keep as long. Taking one
+     * lemon out of four doesn't cut the other three.
+     */
+    private fun touch(p: Pack): Pack {
+        val f = food(p.food)
+        val loose = f?.category == Category.PRODUCE && p.size.u == U.EACH && p.size.n >= 2
+        return if (p.opened != null || p.meal || loose || f?.shelf?.opened == null) p else open(p)
+    }
 
     private fun open(p: Pack): Pack {
         val g = guess(food(p.food), p.place, true)

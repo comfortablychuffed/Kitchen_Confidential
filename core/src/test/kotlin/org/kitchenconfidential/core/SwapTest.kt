@@ -147,6 +147,21 @@ class SwapTest {
         for (x in c.needs) assertEquals(x, Need.line(x.line()))
     }
 
+    @Test fun myCopyOfARecipeIsTheOneShown() {
+        val needs = listOf(Need("onion", listOf("onion")), Need("rice", listOf("rice")))
+        val cards = listOf(Card("a", "Onion Rice", Meal.SIDE, needs, "public"), Card("b", "Onion rice", Meal.SIDE, needs, "mine"), Card("c", "Other Rice", Meal.SIDE, needs, "public"))
+        val m = Matcher(book, Core.swaps, Stock(book, emptyList(), emptySet(), 100), Avoid())
+        assertEquals(setOf("b", "c"), m.list(cards, Show.ALL).map { it.card.id }.toSet())
+        assertEquals(setOf("a", "c"), m.list(cards, Show.ALL, favorites = setOf("a")).map { it.card.id }.toSet())
+    }
+
+    @Test fun wholeCutsBeforeGroundMeat() {
+        val k = Actions(book, 100).let { a -> listOf("ground-turkey", "ground-beef", "pork-chop").fold(Kitchen()) { x, f -> a.add(x, NewPack(f, f, Amt(1.0, U.LB))) } }
+        val m = Matcher(book, Core.swaps, Stock(book, k.packs, emptySet(), 100), Avoid())
+        assertEquals("pork-chop", m.check(Need("chicken cutlets", listOf("chicken-breast"))).using)
+        assertTrue(m.check(Need("ground pork", listOf("ground-pork"))).using!!.startsWith("ground-"))
+    }
+
     @Test fun whatASwapTakes() {
         val k = Actions(book, 100).let { a -> listOf("ground-turkey", "milk", "lemon", "onion").fold(Kitchen()) { x, f -> a.add(x, NewPack(f, f, book[f]!!.pack ?: Amt(1.0, U.EACH), 3)) } }
         val m = Matcher(book, Core.swaps, Stock(book, k.packs, setOf("water"), 100), Avoid())

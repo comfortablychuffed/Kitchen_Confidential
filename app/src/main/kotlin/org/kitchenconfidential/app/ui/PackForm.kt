@@ -21,6 +21,9 @@ class PackForm(private val store: Store, name: String, food: Food?, size: Amt? =
     var count by mutableIntStateOf(1)
     var place by mutableStateOf(place ?: food?.place ?: Place.PANTRY)
     private var placed = place != null
+    private var chosen = food != null
+    /** The list of foods is open, to say what it counts as. */
+    var asking by mutableStateOf(false)
     var date by mutableStateOf("")
     var price by mutableStateOf(price?.let { "%.2f".format(java.util.Locale.US, it) } ?: "")
     var shop by mutableStateOf(store.kitchen.value.settings.store ?: "")
@@ -32,7 +35,15 @@ class PackForm(private val store: Store, name: String, food: Food?, size: Amt? =
     val ready: Boolean get() = food != null && size.amt != null && (date.isBlank() || expires != null)
     val guess: Int? get() = store.actions().guess(food, place, left < 0.95)
 
-    fun take(f: Food) {
+    /** While nobody has said what it counts as, the name being typed does: "Elk sausage" is a sausage. */
+    fun type(t: String) {
+        name = t
+        if (!chosen) { val f = store.book.product(t); if (f == null) food = null else fill(f) }
+    }
+
+    fun take(f: Food) { chosen = true; fill(f) }
+
+    private fun fill(f: Food) {
         food = f
         if (size.n.isBlank()) size.set(f.pack ?: Amt(1.0, U.EACH))
         if (!placed) place = f.place
@@ -51,15 +62,14 @@ class PackForm(private val store: Store, name: String, food: Food?, size: Amt? =
 fun PackFields(form: PackForm, everything: Boolean = false) {
     val store = LocalStore.current
     val k by store.kitchen.collectAsStateWithLifecycle()
-    var picking by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(everything) }
     val f = form.food
 
-    Field(form.name, "Name") { form.name = it }
+    Field(form.name, "Name") { form.type(it) }
     Item(
         if (f == null) "What does it count as?" else "Counts as ${f.name.lowercase()}",
         if (f == null) "The plain food a recipe would call it" else if (f.allergens.isNotEmpty() && k.avoid.food(f, form.name, store.book)) "On your avoid list" else "How recipes will find it",
-        if (f == null) Ic.Warn else Ic.Dish, onClick = { picking = true },
+        if (f == null) Ic.Warn else Ic.Dish, onClick = { form.asking = true },
     )
     Amount(form.size, "Size of one")
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -78,7 +88,7 @@ fun PackFields(form: PackForm, everything: Boolean = false) {
         PhotoRow(form.photo) { form.photo = it }
         Field(form.note, "Note") { form.note = it }
     }
-    if (picking) FoodPicker("Counts as", start = if (f == null) form.name else "", note = "Asked once: the app remembers it for this product.", onClose = { picking = false }) { form.take(it); picking = false }
+    if (form.asking) FoodPicker("Counts as", start = if (f == null) form.name else "", note = "Asked once: the app remembers it for this product.", onClose = { form.asking = false }) { form.take(it); form.asking = false }
 }
 
 @Composable
@@ -121,10 +131,11 @@ private fun AddFind(onBack: () -> Unit, onPick: (String, Food?) -> Unit) {
     val often = remember { k.events.filter { it.what == What.BUY }.groupingBy { it.food }.eachCount().entries.sortedByDescending { it.value }.mapNotNull { store.book[it.key] }.take(20) }
     Column(Modifier.fillMaxSize().imePadding()) {
         Head("Add by hand", onBack)
-        Find(q, "What is it?", Modifier.padding(horizontal = 16.dp), onDone = { if (q.isNotBlank()) onPick(Names.title(q), store.book.product(q)) }) { q = it }
+        Find(q, "What is it?", Modifier.padding(horizontal = 16.dp), ready = true, onDone = { if (q.isNotBlank()) onPick(Names.title(q), store.book.product(q)) }) { q = it }
         androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-            if (q.isNotBlank()) item { Item("\"${Names.title(q)}\"", store.book.product(q)?.let { "Counts as ${it.name.lowercase()}" } ?: "You'll be asked what it counts as", Ic.Add, onClick = { onPick(Names.title(q), store.book.product(q)) }) }
-            else if (often.isNotEmpty()) item { Section("Bought often") }
+            // What was typed comes first, unless it's exactly one of the foods below.
+            if (q.isNotBlank() && found.none { it.name.equals(q.trim(), true) }) item { Item("\"${Names.title(q)}\"", store.book.product(q)?.let { "Counts as ${it.name.lowercase()}" } ?: "You'll be asked what it counts as", Ic.Add, onClick = { onPick(Names.title(q), store.book.product(q)) }) }
+            if (q.isBlank() && often.isNotEmpty()) item { Section("Bought often") }
             val l = if (q.isBlank()) often.ifEmpty { store.book.all.filter { it.common }.sortedBy { it.name } } else found
             items(l.size) { i -> Item(l[i].name, l[i].category.label, onClick = { onPick(l[i].name, l[i]) }) {} }
             item { Spacer(Modifier.navigationBarsPadding()) }

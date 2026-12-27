@@ -165,6 +165,17 @@ class KitchenTest {
         assertEquals(emptyList<Low>(), act.low(add(Kitchen(), "cabbage", Amt(1.0, U.EACH))))
     }
 
+    @Test fun oneLemonOutOfFour() {
+        var k = add(add(Kitchen(), "lemon", Amt(4.0, U.EACH)), "chicken-broth", Amt(32.0, U.OZ))
+        val whole = k.packs[0].expires
+        k = act.cook(k, "x", listOf(Use("lemon", Amt(0.5, U.EACH)), Use("chicken-broth", Amt(1.0, U.CUP)))).first
+        assertEquals(3.5, k.packs[0].amt.n, 1e-9)
+        assertNull(k.packs[0].opened)
+        assertEquals(whole, k.packs[0].expires)
+        assertEquals(today, k.packs[1].opened)
+        assertEquals(today + 4, k.packs[1].expires)
+    }
+
     @Test fun checkedOffThenScanned() {
         val a = act
         var k = a.need(Kitchen(), "Milk")

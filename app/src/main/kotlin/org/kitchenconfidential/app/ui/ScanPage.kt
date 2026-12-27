@@ -5,6 +5,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.util.Size
 import android.view.HapticFeedbackConstants
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -133,6 +134,8 @@ fun ScanPage(onBack: () -> Unit) {
     }
 
     LaunchedEffect(Unit) { if (!allowed) ask.launch(Manifest.permission.CAMERA) }
+    // Back closes the quick menu first.
+    BackHandler(now != null) { now = null; last = last.first to System.currentTimeMillis() }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Head("Scan", onBack) {
@@ -157,7 +160,7 @@ fun ScanPage(onBack: () -> Unit) {
             Bottom {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Quiet("Skip", Modifier.height(52.dp)) { now = null; last = last.first to System.currentTimeMillis() }
-                    Wide(if (s.form.food == null) "Say what it counts as" else "Add", Modifier.weight(1f), Ic.Add, enabled = s.form.ready) { put(s.form); now = null; last = last.first to System.currentTimeMillis() }
+                    Wide(if (s.form.food == null) "Say what it counts as" else "Add", Modifier.weight(1f), Ic.Add, enabled = s.form.ready || s.form.food == null) { if (s.form.food == null) { s.form.asking = true; return@Wide }; put(s.form); now = null; last = last.first to System.currentTimeMillis() }
                 }
             }
         } else {

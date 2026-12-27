@@ -14,8 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -26,7 +24,6 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import java.io.File
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.kitchenconfidential.app.Files
 import org.kitchenconfidential.core.*
@@ -49,16 +46,14 @@ fun FoodPicker(title: String, start: String = "", allowNew: Boolean = true, note
     val store = LocalStore.current
     var q by rememberSaveable { mutableStateOf(start) }
     var making by remember { mutableStateOf(false) }
-    val focus = remember { FocusRequester() }
     val found = remember(q, store.book) {
         if (q.isBlank()) store.book.all.filter { it.common }.sortedBy { it.name }
         else (listOfNotNull(store.book.product(q)) + store.book.search(q)).distinctBy { it.key }
     }
     Full(onClose) {
-        LaunchedEffect(Unit) { delay(120); runCatching { focus.requestFocus() } }
         Column {
             Head(title, onClose)
-            Find(q, "Chicken broth, onion, rice…", Modifier.padding(horizontal = 16.dp).focusRequester(focus)) { q = it }
+            Find(q, "Chicken broth, onion, rice…", Modifier.padding(horizontal = 16.dp), ready = true) { q = it }
             if (note != null) Note(note, Modifier.padding(horizontal = 16.dp))
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
                 items(found, key = { it.key }) { f -> Item(f.name, f.category.label + if (f.mine) " · yours" else "", onClick = { onPick(f) }) {} }
