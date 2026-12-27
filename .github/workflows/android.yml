@@ -154,3 +154,45 @@ jobs:
         with:
           files: out/*
           body_path: ${{ runner.temp }}/notes.md
+
+  # The app on an Android emulator (Android 14, Pixel 6 size): see scripts/ci/smoke.sh. The parts
+  # that need the internet are only tried when the commit message has [online] in it.
+  emulator:
+    needs: build
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: try
+          key: try-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Build the tests that run on the phone
+        run: bash scripts/ci/gradle.sh :app:assembleDebug :app:assembleDebugAndroidTest
+
+      - name: Let the emulator use the processor's virtualization (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the app on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -no-snapshot
+          script: bash scripts/ci/smoke.sh try/app.apk ${{ contains(github.event.head_commit.message, '[online]') && 'online' || '' }}

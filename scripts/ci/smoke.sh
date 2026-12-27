@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Runs the app on an Android emulator in CI and goes through it the way a person would: fill the
+# kitchen from a setup file, look a barcode up, open recipes, make one, shop, review the week.
+# First the tests of core/ run on the phone too. It reports what it saw: notes on the run's page,
+# and in the run's log the app's own log, Android's crash log, and screenshots (base64 JPEGs
+# between "=====SHOT name=====" and "=====END=====").
+# It never fails the run: an emulator isn't a phone, so it informs, it doesn't block a release.
+#   bash scripts/ci/smoke.sh app.apk [online]
+# With "online" it also searches for recipes, opens a recipe site and saves from it.
+set +e
+APK="$1"
+ONLINE="$2"
+PKG=org.kitchenconfidential.app
+HERE="$(cd "$(dirname "$0")" && pwd)"
+OUT="${RUNNER_TEMP:-/tmp}/smoke"
+rm -rf "$OUT" && mkdir -p "$OUT"
+: > "$OUT/shots.txt"
+
+note() { echo "::notice title=Emulator::$*"; echo "NOTE: $*"; }
+warn() { echo "::warning title=Emulator::$*"; echo "WARN: $*"; }
+shot() { adb exec-out screencap -p > "$OUT/$1.png" 2> /dev/null && echo "$1" >> "$OUT/shots.txt"; }
+dump() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1; }
+texts() { python3 "$HERE/ui.py" texts "$OUT/ui.xml" | head -${1:-40} | tr '\n' '|' | cut -c1-900; }
+sees() { python3 "$HERE/ui.py" texts "$OUT/ui.xml" | grep -qE "$1"; }
+applog() { adb shell cat /data/data/$PKG/files/log.tsv 2> /dev/null | cut -f2-; }
+# taps the Nth thing on the screen whose text or description fits; waits for it up to 12 s
+tap() {
+  local hit
+  for _ in 1 2 3 4 5 6; do
+    dump
+    hit=$(python3 "$HERE/ui.py" find "$OUT/ui.xml" "$1" "${2:-1}") && { read -r x y _ <<< "$hit"; adb shell input tap "$x" "$y"; sleep "${3:-2}"; return 0; }
+    sleep 1
+  done
+  warn "Couldn't find \"$1\" to tap. On screen: $(texts 25)"
+  return 1
+}
+field() { dump; local hit; hit=$(python3 "$HERE/ui.py" field "$OUT/ui.xml" "${2:-1}") || { warn "No text box for \"$1\""; return 1; }; read -r x y _ <<< "$hit"; adb shell input tap "$x" "$y"; sleep 1; adb shell input text "$(echo "$1" | sed 's/ /%s/g')"; sleep 1; }
+back() { adb shell input keyevent KEYCODE_BACK; sleep "${1:-1}"; }
+down() { adb shell input swipe 540 1700 540 700 300; sleep 1; }
+alive() { adb shell pidof $PKG > /dev/null || { warn "The app stopped after: $1"; adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 6; }; }
+
+echo "::group::Setting up"
+adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1
+echo "::endgroup::"
+
+# ---- the logic, on the phone's own runtime -----------------------------------------------------
+if [ -f app/build/outputs/apk/debug/app-debug.apk ]; then
+  adb install -r -t app/build/outputs/apk/debug/app-debug.apk > /dev/null && adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > /dev/null
+  adb shell am instrument -w $PKG.test/androidx.test.runner.AndroidJUnitRunner > "$OUT/tests.txt" 2>&1
+  if grep -q "^OK" "$OUT/tests.txt"; then note "Logic on Android: $(grep '^OK' "$OUT/tests.txt")"; else warn "Logic on Android: $(grep -E 'Tests run|Error in|expected|Exception' "$OUT/tests.txt" | head -12 | tr '\n' '|' | cut -c1-900)"; fi
+  adb uninstall $PKG.test > /dev/null; adb uninstall $PKG > /dev/null
+fi
+
+adb install -r -g "$APK" || { warn "The APK didn't install"; exit 0; }
+adb push "$HERE/setup.csv" /sdcard/Download/setup.csv > /dev/null
+adb logcat -c
+
+# ---- first start, and a setup file ---------------------------------------------------------------
+START=$(adb shell am start -W -n $PKG/.MainActivity | grep TotalTime)
+sleep 12
+shot 01-empty
+dump
+note "Started ($START). On screen: $(texts 14)"
+tap "Open a setup file" 1 5
+dump
+sees "setup.csv" || { tap "Show roots" 1 2; tap "^Downloads?$" 1 3; }
+tap "setup.csv" 1 5
+shot 02-setup-file
+dump
+note "Setup file: $(texts 8)"
+tap "Add 4[0-9] to the kitchen" 1 4
+shot 03-kitchen
+dump
+note "Kitchen: $(texts 24)"
+alive "the setup file"
+
+# ---- one item --------------------------------------------------------------------------------------
+tap "^Ground turkey$" 1 3
+shot 04-item
+tap "^Freezer$" -1 2
+shot 05-item-frozen
+back 2
+tap "^Use soon" 1 2
+shot 06-soon
+tap "^Use soon" 1 2
+
+# ---- scanning: the camera is a test picture here, so the numbers are typed ---------------------------
+tap "^Scan$" 1 6
+shot 07-scan
+tap "^Fast$" 1 1
+tap "Type a barcode" 1 2
+field "011213384306"
+tap "Look it up" 1 4
+shot 08-quick-menu
+dump
+note "Barcode: $(texts 24)"
+tap "^Add$" -1 3
+shot 09-scanned
+back 2
+
+# ---- recipes ------------------------------------------------------------------------------------------
+tap "^Recipes$" -1 5
+shot 10-recipes
+dump
+note "Recipes: $(texts 22)"
+tap "With swaps" 1 2
+tap "Any meal" 1 1
+tap "^Dinner$" 1 3
+shot 11-swaps
+R=$(python3 "$HERE/ui.py" texts "$OUT/ui.xml" | head -5 | tr '\n' '|')
+adb shell input tap 400 1100; sleep 4
+shot 12-recipe
+dump
+note "A recipe: $(texts 30)"
+down; shot 13-recipe-more; down; down; shot 14-recipe-steps
+tap "^Made it$" -1 3
+shot 15-made-it
+dump
+note "Made it: $(texts 30)"
+tap "Take it out of the kitchen|^Done$" -1 3
+shot 16-after
+dump
+note "After: $(python3 "$HERE/ui.py" texts "$OUT/ui.xml" | grep -E "Took out|Undo" | tr '\n' '|')"
+alive "making a recipe"
+tap "^Favorite$" 1 1
+for _ in 1 2 3; do adb shell input swipe 540 700 540 1900 200; done; sleep 1
+if tap "missing on the grocery list|Put it on the grocery list" 1 2; then shot 17-missing; fi
+back 2
+
+# ---- groceries ------------------------------------------------------------------------------------------
+tap "^Groceries$" -1 3
+field "2 lb ground beef"
+shot 18-groceries-typing
+adb shell input keyevent KEYCODE_ENTER; sleep 2
+back 1
+shot 19-groceries
+dump
+note "Groceries: $(texts 24)"
+
+# ---- the rest --------------------------------------------------------------------------------------------
+tap "^More$" -1 3
+shot 20-more
+for p in "Swaps" "Avoid" "Reminders" "Backup" "Where recipes come from" "Error log" "About"; do
+  tap "^$p$" 1 3 || { down; tap "^$p$" 1 3; }
+  shot "21-$(echo "$p" | tr 'A-Z ' 'a-z-')"
+  [ "$p" = Reminders ] && { tap "Show today" 1 2; N=$(adb shell dumpsys notification --noredact | grep -E "android.(title|text)=" | tr '\n' '|' | cut -c1-300); note "Notification: $N"; }
+  back 2
+done
+alive "the settings"
+tap "^Kitchen$" -1 2
+adb shell am start -n $PKG/.MainActivity --es open review > /dev/null; sleep 3
+shot 22-review
+back 1
+adb shell am start -a android.intent.action.SEND -t text/plain -n $PKG/.MainActivity --es android.intent.extra.TEXT "'Weeknight Chili
+Serves 6
+Ingredients
+1 lb ground beef
+2 shallots, minced
+1 (15 oz) can black beans
+2 tsp chili powder
+Directions
+Brown the beef with the shallots.
+Add the rest and simmer 30 minutes.'" > /dev/null
+sleep 4
+shot 23-pasted
+dump
+note "Shared text: $(texts 20)"
+back 1; back 1
+
+if [ -n "$ONLINE" ]; then
+  tap "^Recipes$" -1 3
+  tap "Look online" 1 3
+  field "chicken soup"
+  adb shell input keyevent KEYCODE_ENTER; sleep 20
+  shot 30-online
+  dump
+  note "Cooklang index: $(texts 40)"
+  back 2
+  adb shell am start -a android.intent.action.SEND -t text/plain -n $PKG/.MainActivity --es android.intent.extra.TEXT "https://www.budgetbytes.com/easy-homemade-chili/" > /dev/null
+  sleep 25
+  shot 31-site
+  dump
+  note "Recipe site: $(python3 "$HERE/ui.py" texts "$OUT/ui.xml" | tail -6 | tr '\n' '|')"
+  tap "Save this recipe" 1 6
+  shot 32-site-saved
+  back 2
+  tap "^More$" -1 3; down; tap "Where recipes come from" 1 2; tap "Get them" 1 45
+  shot 33-mealdb
+  dump
+  note "TheMealDB: $(texts 14)"
+  back 2
+fi
+
+# ---- dark, and after a restart ----------------------------------------------------------------------------
+adb shell cmd uimode night yes; sleep 2
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -W -n $PKG/.MainActivity | grep TotalTime; sleep 6
+shot 40-dark-kitchen
+tap "^Recipes$" -1 5
+shot 41-dark-recipes
+adb shell input tap 400 1100; sleep 3
+shot 42-dark-recipe
+adb shell input keyevent KEYCODE_HOME; sleep 4
+note "Backup: $(adb shell ls -l /data/data/$PKG/files/auto/ 2> /dev/null | tail -1)"
+
+crashes=$(adb logcat -d -b crash | grep -c "FATAL EXCEPTION")
+if [ "$crashes" = "0" ]; then note "No crashes"; else warn "$crashes crash(es): see Android's crash log in the run log"; fi
+echo "::group::The app's log"; applog | tail -80; echo "::endgroup::"
+echo "::group::Android's crash log"; adb logcat -d -b crash | tail -150; echo "::endgroup::"
+echo "::group::Android's log about the app"; adb logcat -d | grep -iE "kitchenconf|StrictMode|Choreographer.*Skipped|mlkit|ANR in" | tail -80; echo "::endgroup::"
+
+python3 -c "import PIL" 2> /dev/null || pip install --quiet pillow > /dev/null 2>&1
+while read -r n; do
+  python3 - "$OUT/$n.png" "$OUT/$n.jpg" <<'PY' || continue
+import sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert('RGB')
+im.thumbnail((430, 2000))
+im.save(sys.argv[2], quality=68)
+PY
+  echo "=====SHOT $n====="
+  base64 -w 200 "$OUT/$n.jpg"
+  echo "=====END====="
+done < "$OUT/shots.txt"
+exit 0
