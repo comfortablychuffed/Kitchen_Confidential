@@ -1,0 +1,14 @@
+name: Lab
+on:
+  push:
+    branches: ['lab/**']
+jobs:
+  foodkeeper:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: |
+          for u in https://www.fsis.usda.gov/shared/data/EN/foodkeeper.json http://www.fsis.usda.gov/shared/data/EN/foodkeeper.json; do
+            curl -sSL --max-time 60 -A "Mozilla/5.0 (X11; Linux x86_64) KitchenConfidential build" -o fk.json -w "%{http_code} %{size_download}\n" "$u" && head -c 300 fk.json && echo && python3 -c "import json;json.load(open('fk.json'))" && break
+          done
+          echo "=====FK====="; xz -9 -c fk.json | base64 -w 120; echo "=====END====="
