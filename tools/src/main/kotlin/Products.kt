@@ -73,7 +73,7 @@ private class Products(private val zip: ZipFile) {
         val pl = ProductList { p, n -> ByteArray(n).also { file.seek(p); file.readFully(it) } }
         val book = Core.foods
         val some = list.shuffled(java.util.Random(7))
-        check(some.take(2000).all { pl.find(it.code) == it }) { "the list doesn't read back" }
+        some.take(2000).firstOrNull { pl.find(it.code) != it }?.let { error("the list doesn't read back: $it, ${pl.find(it.code)}") }
         check(pl.find("999999999993") == null)
         val known = some.take(20000).count { it.product(book).food != null }
         println("product list: ${pl.count} products, ${out.length() / 1024 / 1024} MB; a food for ${known / 200}% of them, a size for ${list.count { it.size.isNotEmpty() } * 100L / list.size}%")
@@ -85,8 +85,8 @@ private class Products(private val zip: ZipFile) {
     /** "GREAT VALUE, WHOLE MILK" -> "Great Value, Whole Milk". */
     private fun nice(s: String): String {
         val t = Html.text(s).replace(Regex("\\s+"), " ").trim().trimEnd(',', '.')
-        if (t.any { it.isLowerCase() }) return t.take(120)
-        return t.lowercase().split(' ').withIndex().joinToString(" ") { (i, w) -> if (i > 0 && w in small) w else w.replaceFirstChar { it.uppercase() } }.take(120)
+        if (t.any { it.isLowerCase() }) return t.take(120).trim()
+        return t.lowercase().split(' ').withIndex().joinToString(" ") { (i, w) -> if (i > 0 && w in small) w else w.replaceFirstChar { it.uppercase() } }.take(120).trim()
     }
 
     private val small = setOf("and", "with", "of", "in", "the", "a", "an", "or", "for", "to", "on")

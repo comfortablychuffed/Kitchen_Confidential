@@ -4,7 +4,8 @@
 #   parent: a recipe asking for the parent is satisfied by this food (any "chicken" by chicken thighs)
 #   grams per piece: named pieces, e.g. each=150;slice=15 (used to turn "1 onion" into an amount)
 #   shelf life: p pantry, f fridge, z freezer, o once opened; d days, w weeks, m months, y years.
-#     These are starting guesses for storage at home (USDA/FDA storage charts); a date you type wins.
+#     Meat, fish, eggs, deli foods and broth follow the USDA/FDA cold storage chart
+#     (foodsafety.gov); the rest are typical times. They're only guesses: a date you type wins.
 #   flags: c on the setup checklist; b always there (water); m main protein; h herb or garnish
 #     allergens: D dairy, G wheat/gluten, N tree nuts, P peanuts, E egg, S soy, F fish, H shellfish, M sesame
 # Order doesn't matter. Lines starting with # are notes.
@@ -121,13 +122,13 @@ pork-loin|Pork loin and tenderloin|meat|F|pork|140|each=500|f4d z8m|1.5 lb|m|por
 pork-belly|Pork belly|meat|F|pork|140|each=500;slice=40|f4d z6m|1 lb|m|salt pork, fatback
 pork-ribs|Pork ribs|meat|F|pork|140|each=1000;rack=1000|f4d z6m|3 lb|m|baby back rib, spare rib, sparerib, country style rib, rib, pork neck bone, pork bone, pig foot
 ground-pork|Ground pork|meat|F||225|patty=113|f2d z4m|1 lb|m|pork mince, minced pork
-bacon|Bacon|meat|F||220|each=25;slice=25;strip=25;rasher=25|f2w z2m o7d|12 oz|cm|turkey bacon, thick cut bacon, bacon strip, bacon slice, cooked bacon, streaky bacon, bacon bit, center cut bacon, canadian bacon
-pancetta|Pancetta|meat|F|bacon|130|slice=15|f2w z2m o7d|4 oz|m|guanciale, lardon
+bacon|Bacon|meat|F||220|each=25;slice=25;strip=25;rasher=25|f7d z1m o7d|12 oz|cm|turkey bacon, thick cut bacon, bacon strip, bacon slice, cooked bacon, streaky bacon, bacon bit, center cut bacon, canadian bacon
+pancetta|Pancetta|meat|F|bacon|130|slice=15|f7d z1m o7d|4 oz|m|guanciale, lardon
 ham|Ham|meat|F||140|slice=28;each=1800;steak=225|f1w z2m o5d|1 lb|cm|cooked ham, ham steak, sliced ham, deli ham, diced ham, black forest ham, smoked ham, ham hock, ham bone
-prosciutto|Prosciutto|meat|F||120|slice=14|f1m z2m o5d|3 oz|m|serrano ham, speck
+prosciutto|Prosciutto|meat|F||120|slice=14|f1m z1m o5d|3 oz|m|serrano ham, speck
 sausage|Sausage|meat|F||140|each=85;link=85;patty=45|f2d z2m|1 lb|cm|italian sausage, breakfast sausage, bratwurst, sweet italian sausage, hot italian sausage, pork sausage, sausage link, bulk sausage, chicken sausage, ground sausage, sausage meat, sausage patty, vegan sausage, merguez
-smoked-sausage|Smoked sausage|meat|F|sausage|140|each=85;link=85|f2w z2m o7d|14 oz|m|kielbasa, andouille sausage, andouille, polish sausage
-chorizo|Chorizo|meat|F|sausage|140|each=85;link=85|f1w z2m|9 oz|m|mexican chorizo, spanish chorizo, soyrizo, chourico, linguica
+smoked-sausage|Smoked sausage|meat|F|sausage|140|each=85;link=85|f7d z2m o7d|14 oz|m|kielbasa, andouille sausage, andouille, polish sausage
+chorizo|Chorizo|meat|F|sausage|140|each=85;link=85|f2d z2m|9 oz|m|mexican chorizo, spanish chorizo, soyrizo, chourico, linguica
 pepperoni|Pepperoni and salami|meat|F||115|slice=2;each=2|p2m f3m z6m o3w|6 oz||salami, soppressata, genoa salami, summer sausage
 hot-dog|Hot dogs|meat|F||150|each=50;link=50|f2w z2m o7d|8 each|m|frankfurter, frank, wiener
 lunch-meat|Lunch meat|meat|F||140|slice=28|f2w z2m o5d|9 oz|m|deli meat, deli turkey, sliced turkey, roast beef, bologna, corned beef, pastrami, sliced roast beef, deli roast beef, smoked turkey, turkey lunch meat, dried beef, chipped beef
@@ -271,9 +272,9 @@ relish|Relish|sauces|P||245||p18m o6m|10 oz||sweet pickle relish, pickle relish,
 pickled-pepper|Pickled peppers|canned|P||136|each=10|p1y f3m o2m|12 oz||pickled jalapeno, pepperoncini, banana pepper, pickled jalape os, pickled jalapeño, giardiniera
 pickled-onion|Pickled onions|canned|F||150||f3w o3w|12 oz||pickled red onion, component pickled onion, cocktail onion
 sauerkraut|Sauerkraut and kimchi|canned|F||142|jar=454|p1y f4m o1m|16 oz||kimchi
-chicken-broth|Chicken broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z4m o5d|32 fl oz|c|chicken stock, bone broth, low sodium chicken broth, chicken bone broth, broth, stock, turkey stock, turkey broth
-beef-broth|Beef broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z4m o5d|32 fl oz|c|beef stock, beef bone broth, beef consomme, veal stock
-vegetable-broth|Vegetable broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z4m o5d|32 fl oz||vegetable stock, veggie broth, mushroom broth, dashi, vegetable bouillon broth, fish stock, seafood stock, veggie stock, veg stock
+chicken-broth|Chicken broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z3m o4d|32 fl oz|c|chicken stock, bone broth, low sodium chicken broth, chicken bone broth, broth, stock, turkey stock, turkey broth
+beef-broth|Beef broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z3m o4d|32 fl oz|c|beef stock, beef bone broth, beef consomme, veal stock
+vegetable-broth|Vegetable broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z3m o4d|32 fl oz||vegetable stock, veggie broth, mushroom broth, dashi, vegetable bouillon broth, fish stock, seafood stock, veggie stock, veg stock
 bouillon|Bouillon|canned|P||230|each=4;cube=4;teaspoon=6|p2y f1y o1y|8 oz|c|chicken bouillon, bouillon cube, beef bouillon, better than bouillon, chicken bouillon powder, chicken boullion powder, bouillon powder, chicken bouillon cube, stock cube, chicken stock cube, better than bouillon no chicken base, chicken base, beef base, vegetable bouillon, stock powder, beef bouillon cube, stock pot, vegeta
 cream-soup|Condensed cream soup|canned|P||245|can=298|p2y f3d o3d|10.5 oz|cD|cream chicken soup, cream mushroom soup, cream of chicken soup, cream of mushroom soup, condensed cream of chicken soup, cream of celery soup, condensed cream of mushroom soup, cheddar cheese soup, mushroom soup, cream of broccoli soup
 canned-soup|Canned soup|canned|P||245|can=305|p2y f3d o3d|10.5 oz|c|tomato soup, chicken noodle soup, condensed tomato soup, onion soup mix, dry onion soup mix, soup mix, french onion soup
