@@ -1,0 +1,277 @@
+# What can stand in for what. Keys are from foods.txt.
+#
+# group|level|foods            any of these for any other, same weight
+# siblings|level|parents       foods with the same parent for each other (chicken thighs for chicken breast)
+# use|food|stand-in|level|note one way only. The stand-in is "food ratio", joined with + when it takes
+#                              more than one. ratio is by weight; with v in front, by volume.
+# level: close (tastes and cooks much the same) or ok (works, but a different dish)
+#
+# A swap on the avoid list, or switched off in the app, is never offered.
+
+siblings|close|chicken, pasta, mushroom, plant-milk, tomato, tortilla, yogurt, cabbage, bacon, sausage, diced-tomato, onion
+siblings|ok|beef, pork, rice, flour, mustard
+
+# --- meat and fish
+group|close|chicken, turkey
+group|close|beef, venison, bison
+group|close|ground-beef, ground-turkey, ground-chicken, ground-pork, ground-venison, ground-bison, ground-lamb
+group|ok|beef, ground-beef, venison, bison
+group|ok|pork, ground-pork, ham, sausage
+group|ok|chicken, ground-chicken, turkey, ground-turkey
+group|ok|chicken, turkey, beef, pork, venison, bison, lamb, duck, ground-beef, ground-turkey, ground-chicken, ground-pork, ground-venison, ground-bison, ground-lamb, sausage, tofu, tempeh, shrimp
+group|close|tofu, tempeh
+group|close|salmon, trout
+group|ok|white-fish, salmon, trout, tuna-steak, shrimp
+group|ok|shrimp, crab, lobster, scallop, squid, clam
+group|ok|tuna, cooked-chicken, crab, salmon, sardine
+group|close|ham, prosciutto
+group|ok|bacon, ham, prosciutto, smoked-sausage
+group|ok|smoked-sausage, hot-dog
+group|ok|lunch-meat, ham, turkey, cooked-chicken
+group|ok|sausage, ground-pork, ground-beef, ground-turkey
+
+# --- vegetables
+group|close|onion, shallot, leek
+group|ok|onion, green-onion, shallot
+group|close|green-onion, chive
+group|close|spinach, kale, collard, arugula
+group|close|lettuce, arugula, spinach
+group|close|cabbage, bok-choy, brussels-sprout
+group|close|broccoli, cauliflower
+group|close|green-bean, asparagus, snap-pea
+group|ok|broccoli, green-bean, asparagus, brussels-sprout, zucchini
+group|close|pea, edamame, snap-pea
+group|ok|corn, pea
+group|close|mixed-vegetable, carrot, pea, corn, green-bean, broccoli
+group|close|zucchini, yellow-squash
+group|ok|zucchini, eggplant, cucumber
+group|close|winter-squash, sweet-potato
+group|ok|potato, sweet-potato, turnip, parsnip, winter-squash
+group|close|carrot, parsnip
+group|close|radish, daikon, turnip
+group|ok|celery, fennel, bok-choy
+group|close|bell-pepper, poblano, roasted-red-pepper
+group|close|jalapeno, chili-pepper
+group|ok|jalapeno, chili-pepper, green-chile, pickled-pepper, poblano
+use|jalapeno|red-pepper-flake 0.03|ok|1/4 teaspoon flakes for each pepper
+use|chili-pepper|red-pepper-flake 0.03|ok|1/4 teaspoon flakes for each pepper
+use|chipotle|smoked-paprika 0.07 + hot-sauce 0.1|ok|smoky and hot, less rich
+use|mushroom|dried-mushroom 0.15|ok|soak in hot water 20 minutes first
+group|close|tomato, diced-tomato
+group|ok|avocado, sour-cream, greek-yogurt
+
+# --- garlic, onion, ginger and herbs: fresh for dried and back
+use|garlic|garlic-powder 0.08|close|1/8 teaspoon powder for each clove
+use|garlic|garlic-salt 0.15|ok|use less salt
+use|garlic-powder|garlic 12|close|1 clove for each 1/8 teaspoon
+use|onion|onion-flake 0.13|ok|3 tablespoons flakes for 1 onion
+use|onion|onion-powder 0.05|ok|1 tablespoon powder for 1 onion
+use|onion-powder|onion 15|ok|
+use|onion-flake|onion 8|ok|
+use|ginger|ground-ginger 0.12|close|1/4 teaspoon ground for 1 tablespoon fresh
+use|ground-ginger|ginger 8|close|1 tablespoon fresh for 1/4 teaspoon ground
+use|basil|dried-basil v0.33|close|a third as much dried
+use|parsley|dried-parsley v0.33|close|a third as much dried
+use|dill|dried-dill v0.33|close|a third as much dried
+use|rosemary|dried-rosemary v0.33|close|a third as much dried
+use|fresh-thyme|thyme v0.33|close|a third as much dried
+use|fresh-sage|sage v0.33|close|a third as much dried
+use|dried-basil|basil v3|close|three times as much fresh
+use|dried-parsley|parsley v3|close|three times as much fresh
+use|dried-dill|dill v3|close|three times as much fresh
+use|dried-rosemary|rosemary v3|close|three times as much fresh
+use|thyme|fresh-thyme v3|close|three times as much fresh
+use|sage|fresh-sage v3|close|three times as much fresh
+group|close|cilantro, parsley
+group|ok|basil, parsley, mint, cilantro
+group|close|italian-seasoning, oregano, dried-basil, thyme, marjoram
+group|ok|rosemary, fresh-thyme, fresh-sage
+use|bay-leaf|thyme 1|ok|1/4 teaspoon thyme for each leaf
+
+# --- spices
+group|close|paprika, smoked-paprika
+group|ok|paprika, chili-powder
+group|close|cayenne, red-pepper-flake
+group|ok|cayenne, hot-sauce, sriracha, chili-powder
+group|ok|cumin, chili-powder, coriander
+group|close|pepper, white-pepper
+group|ok|curry-powder, garam-masala
+group|ok|turmeric, saffron
+group|ok|nutmeg, allspice, cinnamon, pumpkin-pie-spice, clove, cardamom
+use|cinnamon-stick|cinnamon 0.5|close|1/2 teaspoon ground for each stick
+use|cinnamon|cinnamon-stick 2|ok|take it out before serving
+use|pumpkin-pie-spice|cinnamon 0.6 + ground-ginger 0.2 + nutmeg 0.1|close|
+use|allspice|cinnamon 0.5 + clove 0.25 + nutmeg 0.25|close|
+use|taco-seasoning|chili-powder 0.6 + cumin 0.3 + garlic-powder 0.1|close|plus a little salt
+use|chili-powder|paprika 0.6 + cumin 0.25 + cayenne 0.05|close|
+use|cajun-seasoning|paprika 0.5 + garlic-powder 0.3 + cayenne 0.1|close|plus salt and thyme
+use|ranch-seasoning|dried-parsley 0.3 + garlic-powder 0.3 + onion-powder 0.3|ok|plus salt and dill
+use|seasoned-salt|salt 0.7 + paprika 0.1 + garlic-powder 0.1|close|
+use|italian-seasoning|oregano 0.5 + dried-basil 0.5|close|
+use|garlic-salt|salt 0.75 + garlic-powder 0.25|close|
+use|celery-seed|celery 10|ok|
+use|mustard-powder|mustard 3|close|1 tablespoon mustard for 1 teaspoon powder
+use|mustard|mustard-powder 0.33|ok|mix with a little water
+use|msg|soy-sauce 3|ok|use less salt
+
+# --- dairy and eggs
+group|close|sour-cream, yogurt, greek-yogurt
+group|ok|mayonnaise, sour-cream, greek-yogurt, yogurt
+group|close|heavy-cream, half-and-half
+group|ok|heavy-cream, half-and-half, evaporated-milk, coconut-milk
+group|close|milk, plant-milk, half-and-half
+use|milk|evaporated-milk 0.5|close|plus the same amount of water
+use|milk|powdered-milk 0.1|close|mix with water
+use|evaporated-milk|milk 1|ok|thinner; simmer to thicken
+use|buttermilk|milk 0.94 + lemon 0.06|close|1 tablespoon lemon juice per cup of milk; let sit 5 minutes
+use|buttermilk|milk 0.94 + vinegar 0.06|close|1 tablespoon vinegar per cup of milk; let sit 5 minutes
+use|buttermilk|yogurt 0.75|close|thin with a little water or milk
+use|buttermilk|sour-cream 0.75|close|thin with a little water or milk
+use|heavy-cream|milk 0.75 + butter 0.25|ok|for cooking; it won't whip
+use|half-and-half|milk 0.9 + butter 0.1|close|
+use|plant-milk|milk 1|close|
+use|powdered-milk|milk 8|ok|use less of the other liquid
+group|close|cheddar, jack-cheese, mexican-cheese, mozzarella, provolone, swiss-cheese, american-cheese
+group|close|feta, goat-cheese, queso-fresco
+group|ok|feta, blue-cheese, goat-cheese, parmesan
+group|ok|brie, goat-cheese, cream-cheese
+group|ok|parmesan, cheddar, swiss-cheese
+group|close|ricotta, cottage-cheese
+group|close|mascarpone, cream-cheese
+group|ok|ricotta, cream-cheese, cottage-cheese
+group|close|butter, margarine, ghee
+use|butter|vegetable-oil 0.8|ok|3/4 cup oil for 1 cup butter
+use|butter|olive-oil 0.8|ok|3/4 cup oil for 1 cup butter
+use|butter|coconut-oil 1|ok|
+use|butter|shortening 0.85|ok|
+use|egg|applesauce 1.2|ok|in baking: 1/4 cup for each egg
+use|egg|banana 1.1|ok|in baking: 1/4 cup mashed for each egg
+use|whipped-cream|heavy-cream 1|close|whip it with a little sugar
+
+# --- oils, vinegars and sour things
+group|close|vegetable-oil, olive-oil
+group|ok|vegetable-oil, olive-oil, coconut-oil, ghee
+group|close|shortening, lard
+use|vegetable-oil|butter 1.1|ok|melted
+use|olive-oil|butter 1.1|ok|melted
+use|shortening|butter 1.1|close|
+use|lard|butter 1.1|ok|
+use|cooking-spray|vegetable-oil 1|close|wipe the pan with a little oil
+use|cooking-spray|olive-oil 1|close|wipe the pan with a little oil
+use|cooking-spray|butter 1|close|grease the pan
+use|sesame-oil|vegetable-oil 1|ok|loses the sesame taste
+group|close|vinegar, apple-cider-vinegar, wine-vinegar, rice-vinegar
+group|ok|balsamic-vinegar, wine-vinegar, apple-cider-vinegar
+group|close|lemon, lime
+use|lemon|vinegar 0.5|ok|half as much
+use|lime|vinegar 0.5|ok|half as much
+use|vinegar|lemon 1.5|ok|
+use|orange-juice|orange 1|close|
+use|orange|orange-juice 0.5|ok|for the juice, not the zest
+
+# --- beans, broth and tomato
+group|close|black-bean, kidney-bean, pinto-bean, white-bean, chickpea
+group|close|lentil, split-pea
+group|ok|lentil, black-bean, kidney-bean, chickpea
+group|ok|refried-bean, pinto-bean, black-bean
+group|ok|baked-bean, pinto-bean, white-bean
+group|close|chicken-broth, beef-broth, vegetable-broth
+use|chicken-broth|bouillon 0.025|close|1 teaspoon or cube per cup of water
+use|beef-broth|bouillon 0.025|close|1 teaspoon or cube per cup of water
+use|vegetable-broth|bouillon 0.025|close|1 teaspoon or cube per cup of water
+use|bouillon|chicken-broth 40|ok|and leave out that much water
+group|close|tomato-sauce, crushed-tomato, pasta-sauce
+use|tomato-sauce|tomato-paste 0.35|close|mix with the same amount of water
+use|tomato-sauce|diced-tomato 1|close|blend or cook down
+use|tomato-paste|tomato-sauce 3|ok|cook it down first
+use|tomato-paste|ketchup 1|ok|sweeter
+use|diced-tomato|tomato-sauce 1|ok|
+use|pasta-sauce|diced-tomato 1|ok|add garlic and herbs
+use|salsa|diced-tomato 1|ok|add onion and chile
+use|enchilada-sauce|tomato-sauce 0.9 + chili-powder 0.05|ok|
+use|sun-dried-tomato|cherry-tomato 3|ok|
+use|cream-soup|milk 0.8 + flour 0.07|ok|cook until thick; 1 cup milk + 3 tablespoons flour for a can
+use|alfredo-sauce|heavy-cream 0.7 + parmesan 0.3|close|simmer until thick
+use|white-wine|chicken-broth 0.9|close|add a splash of vinegar or lemon
+use|red-wine|beef-broth 0.9|close|add a splash of vinegar
+use|red-wine|chicken-broth 0.9|ok|add a splash of vinegar
+use|rice-wine|white-wine 1|close|
+use|rice-wine|apple-cider-vinegar 0.3|ok|and a pinch of sugar
+use|beer|chicken-broth 1|ok|
+group|ok|olive, caper, pickle
+
+# --- baking and sweet
+group|close|sugar, brown-sugar
+use|brown-sugar|sugar 0.95 + molasses 0.07|close|
+use|powdered-sugar|sugar 1|ok|blend it to a powder with a little cornstarch
+use|sugar|honey 0.85|ok|3/4 cup honey for 1 cup; use a little less liquid
+use|sugar|maple-syrup 0.8|ok|3/4 cup syrup for 1 cup; use a little less liquid
+group|close|honey, maple-syrup, agave, corn-syrup
+group|ok|molasses, honey, maple-syrup, brown-sugar
+use|cornstarch|flour 2|close|to thicken: twice as much flour
+use|flour|cornstarch 0.5|ok|only to thicken: half as much
+use|flour|gluten-free-flour 1|ok|
+use|self-rising-flour|flour 0.95 + baking-powder 0.05|close|1 1/2 teaspoons baking powder per cup, and a pinch of salt
+use|cake-flour|flour 0.87 + cornstarch 0.13|close|
+use|baking-powder|baking-soda 0.3 + cream-of-tartar 0.6|close|
+use|baking-soda|baking-powder 3|ok|three times as much
+group|close|chocolate, chocolate-chip
+group|ok|chocolate-chip, white-chocolate, candy
+use|cocoa-powder|chocolate 1.5|ok|use a little less butter
+group|close|walnut, pecan, almond, cashew, other-nut
+group|ok|walnut, pecan, almond, peanut, seed
+group|close|raisin, dried-cranberry, date
+group|close|peanut-butter, nut-butter
+group|ok|tahini, peanut-butter, nut-butter
+group|ok|graham-cracker, cookie, cracker
+group|ok|pumpkin-puree, applesauce, banana
+use|pumpkin-puree|winter-squash 1|close|cooked and mashed
+use|pumpkin-puree|sweet-potato 1|close|cooked and mashed
+use|vanilla|extract 1|ok|
+use|marshmallow|frosting 1|ok|
+
+# --- bread, pasta and grains
+group|close|bread, bun
+group|ok|bread, bun, pita, tortilla, bagel, english-muffin, croissant
+group|close|corn-tortilla, taco-shell
+group|ok|taco-shell, tortilla, tortilla-chip
+use|bread-crumb|cracker 1|close|crushed
+use|bread-crumb|bread 1|close|toasted and crumbled
+use|bread-crumb|cereal 1|ok|crushed
+use|bread-crumb|oat 1|ok|
+use|pizza-dough|pita 1|ok|
+use|pizza-dough|tortilla 0.4|ok|thin crust
+group|ok|puff-pastry, biscuit-dough, pie-crust
+group|ok|noodle, ramen, spaghetti, rice-noodle
+group|ok|gnocchi, tortellini, short-pasta
+group|ok|rice, quinoa, couscous, barley, orzo
+group|close|oat, steel-cut-oat
+group|close|cornmeal, grits
+group|ok|tortilla-chip, potato-chip, cracker, pretzel
+group|close|potato, french-fry
+
+# --- fruit
+group|close|blueberry, raspberry, blackberry, strawberry, mixed-berry, cherry
+group|close|apple, pear
+group|close|peach, plum, mango
+group|ok|pineapple, mango, peach, orange
+group|ok|cranberry, dried-cranberry, cherry
+group|close|orange, grapefruit
+
+# --- sauces
+group|close|sriracha, hot-sauce, chili-paste
+group|ok|ketchup, bbq-sauce
+use|ketchup|tomato-paste 0.5 + brown-sugar 0.1 + vinegar 0.1|close|thin with water
+group|ok|hoisin, oyster-sauce, bbq-sauce
+use|hoisin|soy-sauce 0.5 + honey 0.4|ok|
+use|oyster-sauce|soy-sauce 0.6 + brown-sugar 0.2|ok|
+use|soy-sauce|worcestershire 1|ok|
+use|worcestershire|soy-sauce 0.8|ok|
+use|fish-sauce|soy-sauce 1|ok|
+use|miso|soy-sauce 0.6|ok|use less salt
+use|bbq-sauce|ketchup 0.8 + brown-sugar 0.15 + worcestershire 0.05|close|
+use|relish|pickle 1|close|chopped fine
+use|salad-dressing|olive-oil 0.65 + vinegar 0.25|ok|3 parts oil to 1 part vinegar, salt and pepper
+group|ok|jam, honey
+use|gravy|chicken-broth 0.9 + flour 0.07|ok|cook until thick
+use|pasta-sauce|tomato-sauce 1|close|add garlic and herbs

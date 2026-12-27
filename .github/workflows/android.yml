@@ -1,0 +1,156 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Builds the Android app (APK).
+#  - Every push to main (and to a dev/ branch while a version is being made): the APK is attached
+#    to the run (Actions tab, the run, "Artifacts").
+#  - A tag such as v0.1.0: a GitHub Release with the APK.
+#  - Or start it by hand: Actions tab, "Android app", "Run workflow".
+# The data packed into the app is made here (scripts/data/sources.json says from what): the list
+# of products by barcode from the USDA, and the starter recipes.
+# The APK is signed with the project's key: signing/release.p12.enc, encrypted; the repository
+# secret KC_KEYSTORE_PASSWORD unlocks it. Without the secret the app is still built and tried on
+# the emulator, but no APK is kept: an APK signed with any other key is never handed out (Android
+# would refuse to install the next version over it, and the kitchen would be lost to a reinstall).
+# Then the app is run on an Android emulator, which goes through its screens and reports what it
+# saw (scripts/ci/smoke.sh); that part informs, it doesn't fail the run.
+
+name: Android app
+
+on:
+  push:
+    branches: [main, 'dev/**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.files.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle # keeps Gradle's downloads between runs: fewer requests to Maven Central
+
+      - name: Test the logic (amounts, dates, swaps, recipes, barcodes)
+        run: bash scripts/ci/gradle.sh :core:test :tools:installDist
+
+      - name: Data made by an earlier run
+        id: data
+        uses: actions/cache/restore@v4
+        with:
+          path: app/src/main/assets/data
+          key: data-${{ hashFiles('scripts/data/**', 'tools/**', 'core/src/main/**') }}
+          restore-keys: data-
+
+      - name: The product list and the starter recipes
+        if: steps.data.outputs.cache-hit != 'true'
+        run: bash scripts/data/build.sh
+
+      - name: Keep the data for the next run
+        if: steps.data.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: app/src/main/assets/data
+          key: data-${{ hashFiles('scripts/data/**', 'tools/**', 'core/src/main/**') }}
+
+      - name: Unlock the signing key
+        id: key
+        env:
+          KC_KEYSTORE_PASSWORD: ${{ secrets.KC_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KC_KEYSTORE_PASSWORD" ]; then
+            echo "::warning title=Signing::No repository secret KC_KEYSTORE_PASSWORD: the app is built and tried, but no APK is kept. Add it under Settings, Secrets and variables, Actions, then run this again."
+            keytool -genkeypair -keystore "$RUNNER_TEMP/try.p12" -storetype PKCS12 -storepass try-only -alias kitchen -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Emulator only"
+            { echo "keystore=$RUNNER_TEMP/try.p12"; echo "real="; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -in signing/release.p12.enc -out "$RUNNER_TEMP/release.p12" -pass env:KC_KEYSTORE_PASSWORD
+          { echo "keystore=$RUNNER_TEMP/release.p12"; echo "real=yes"; } >> "$GITHUB_OUTPUT"
+
+      - name: Build the APK
+        env:
+          KC_KEYSTORE: ${{ steps.key.outputs.keystore }}
+          KC_KEYSTORE_PASSWORD: ${{ steps.key.outputs.real == 'yes' && secrets.KC_KEYSTORE_PASSWORD || 'try-only' }}
+        run: bash scripts/ci/gradle.sh :app:assembleRelease
+
+      - name: Check the APK's signature
+        if: steps.key.outputs.real == 'yes'
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee "$RUNNER_TEMP/certs.txt"
+          grep -q "SHA-256 digest: b3cd2580c125f88c1e1a81bcffa5dc6c52a46ecc910b25dac50f70c591f1c1da" "$RUNNER_TEMP/certs.txt" \
+            || { echo "::error::The APK isn't signed with the project's key"; exit 1; }
+
+      # What the app may do on a phone, from the built APK itself. Anything not in this list is
+      # shown as a warning, to look at before releasing.
+      #   ACCESS_NETWORK_STATE: asked for by Google's text reader (ML Kit).
+      #   DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: AndroidX's guard for the app's own broadcasts.
+      - name: Check the app's permissions
+        run: |
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          APK=app/build/outputs/apk/release/app-release.apk
+          USED=$("$AAPT2" dump permissions "$APK" | grep -E "^uses-permission" | grep -oE "[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+" | grep -E "permission|PERMISSION" | sort -u)
+          EXPECTED="android.permission.INTERNET android.permission.CAMERA android.permission.POST_NOTIFICATIONS android.permission.RECEIVE_BOOT_COMPLETED android.permission.ACCESS_NETWORK_STATE org.kitchenconfidential.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          for p in $USED; do
+            case " $EXPECTED " in *" $p "*) ;; *) echo "::warning::Permission not in the expected list: $p" ;; esac
+          done
+          echo "::notice title=App::$(du -h "$APK" | cut -f1), $(echo $USED | sed 's/android.permission.//g')"
+
+      - name: Name the files
+        id: files
+        run: |
+          VERSION=$(grep '^app.version=' gradle.properties | cut -d= -f2)
+          mkdir -p out try
+          cp app/build/outputs/apk/release/app-release.apk "out/kitchen-confidential-$VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk try/app.apk
+          (cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          rm -f "$RUNNER_TEMP/release.p12"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v5
+        if: steps.key.outputs.real == 'yes'
+        with:
+          name: kitchen-confidential-${{ steps.files.outputs.version }}
+          path: out/*
+
+      - name: Pass the app to the emulator
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/cache/save@v4
+        with:
+          path: try
+          key: try-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION="${{ steps.files.outputs.version }}"
+          [ "${{ steps.key.outputs.real }}" = yes ] || { echo "::error::A release needs the repository secret KC_KEYSTORE_PASSWORD"; exit 1; }
+          awk -v v="## $VERSION" '$0 == v { f = 1; next } /^## / { f = 0 } f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          {
+            echo
+            echo "**Install:** open this page on your Android phone, download \`kitchen-confidential-$VERSION.apk\` below, and open it. The first time, Android asks to allow installs from your browser or Files app. Installing over an earlier version keeps your kitchen and recipes."
+            echo
+            echo "SHA-256 of the APK: \`$(head -1 out/SHA256SUMS.txt | cut -d' ' -f1)\`"
+          } >> "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          body_path: ${{ runner.temp }}/notes.md

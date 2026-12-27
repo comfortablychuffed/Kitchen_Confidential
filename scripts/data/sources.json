@@ -1,0 +1,12 @@
+{
+  "products": {
+    "what": "USDA FoodData Central, Global Branded Food Products Database (public domain, CC0). Barcodes, names, brands and package sizes.",
+    "version": "2026-10-29",
+    "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-10-29.zip"
+  },
+  "starter": [
+    { "id": "tabular", "name": "John Chen's Tabular Recipes", "repo": "https://github.com/johnhkchen/tabular-recipes", "commit": "722d0c14257bd7fb8c8a67051bf753ae0f5a49d4", "license": "MIT, Copyright (c) 2026 John Chen", "kind": "cook" },
+    { "id": "lorenz", "name": "James Lorenz's Recipes", "repo": "https://github.com/jpeckhamlorenz/recipes", "commit": "60c240b7d0a83bf2d7f840afa0b4fd71c5bc4b08", "license": "MIT, Copyright (c) 2026 James Lorenz", "kind": "cook" },
+    { "id": "public", "name": "Public Domain Recipes", "repo": "https://github.com/ronaldl29/public-domain-recipes", "commit": "cf36838fc221e70331652ca145e9c193bfaaca52", "license": "Public domain (Unlicense)", "kind": "markdown" }
+  ]
+}

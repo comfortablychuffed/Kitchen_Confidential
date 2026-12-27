@@ -1,0 +1,465 @@
+# The food list: what a product or an ingredient "counts as".
+# key|Name|category|place|parent|grams per cup|grams per piece|shelf life|usual package|flags|other names
+#   place: P pantry, F fridge, Z freezer (where it normally goes)
+#   parent: a recipe asking for the parent is satisfied by this food (any "chicken" by chicken thighs)
+#   grams per piece: named pieces, e.g. each=150;slice=15 (used to turn "1 onion" into an amount)
+#   shelf life: p pantry, f fridge, z freezer, o once opened; d days, w weeks, m months, y years.
+#     These are starting guesses for storage at home (USDA/FDA storage charts); a date you type wins.
+#   flags: c on the setup checklist; b always there (water); m main protein; h herb or garnish
+#     allergens: D dairy, G wheat/gluten, N tree nuts, P peanuts, E egg, S soy, F fish, H shellfish, M sesame
+# Order doesn't matter. Lines starting with # are notes.
+
+# --- produce
+garlic|Garlic|produce|P||136|clove=5;each=5;head=50;bulb=50|p3m f2m z10m o10d|1 head|c|garlic clove, clove garlic, garlic bulb, minced garlic, fat garlic clove, garlic paste, head garlic
+onion|Onion|produce|P||160|each=150;slice=15|p1m f2m z8m o7d|3 each|c|yellow onion, white onion, brown onion, sweet onion, spanish onion, vidalia onion, cooking onion, pearl onion, onions
+red-onion|Red onion|produce|P|onion|160|each=150;slice=15|p1m f2m z8m o7d|1 each|c|purple onion
+shallot|Shallots|produce|P||160|each=30|p1m f2m|3 each||banana shallot, echalion shallot
+green-onion|Green onions|produce|F||100|each=15;stalk=15;bunch=100|f10d z8m|1 bunch|ch|scallion, spring onion, scallion green, salad onion, scallion white, green onion top
+leek|Leeks|produce|F||89|each=90|f2w z8m|2 each||leek top
+chive|Fresh chives|produce|F||48|bunch=28|f1w z6m|1 bunch|h|chives, fresh chive
+ginger|Fresh ginger|produce|F||96|each=50;piece=30;knob=30;inch=10;slice=3;thumb=30|f3w z6m|1 each|c|ginger root, gingerroot, fresh ginger, root ginger, fresh ginger root, ginger paste, ginger garlic paste, galangal, galanga
+potato|Potatoes|produce|P||150|each=200|p5w|5 lb|c|russet potato, yukon gold potato, red potato, gold potato, yellow potato, baking potato, baby potato, new potato, fingerling potato, white potato, idaho potato, waxy potato, maris piper potato
+sweet-potato|Sweet potatoes|produce|P||133|each=180|p3w|3 each||yam, garnet yam
+carrot|Carrots|produce|F||128|each=60;stick=8|f4w z10m|1 lb|c|baby carrot, carrots, shredded carrot
+celery|Celery|produce|F||101|each=40;stalk=40;rib=40;stick=40;head=450;bunch=450|f3w z10m|1 bunch|c|celery stalk, celery rib, celery stick, celery heart, celery leaf
+bell-pepper|Bell peppers|produce|F||150|each=150;slice=10|f10d z8m|2 each|c|red bell pepper, green bell pepper, yellow bell pepper, orange bell pepper, capsicum, red capsicum, green capsicum, sweet pepper, red pepper, green pepper, yellow pepper, mini sweet pepper
+jalapeno|Jalapeños|produce|F||90|each=15|f2w z8m|2 each||jalapeno pepper, jalapeño, jalapeño pepper, jalapenos, jalapeno chile, jalapeno chili
+chili-pepper|Hot chili peppers|produce|F||90|each=10|f2w z8m|2 each||serrano pepper, serrano chile, serrano, habanero, habanero pepper, thai chili, red chili, red chile, bird's eye chili, fresno chile, chili, chile, chilli, red chilli, green chilli, scotch bonnet, cayenne chili, hot pepper, thai chile, long green chili, fresno pepper, scotch bonnet pepper, thai chilli, long red chili, red chili pepper, bird chile, habenero pepper, thai chile pepper
+poblano|Poblano peppers|produce|F||120|each=75|f10d z8m|2 each||poblano pepper, anaheim pepper, anaheim chile, poblano chile, poblano chili, cubanelle pepper, cubanelle
+tomato|Tomatoes|produce|P||180|each=120;slice=20|p6d f1w|4 each|c|roma tomato, plum tomato, beefsteak tomato, heirloom tomato, vine tomato, ripe tomato, campari tomato, fresh tomato, slicing tomato
+cherry-tomato|Cherry tomatoes|produce|P|tomato|149|each=17;pint=300|p6d f1w|10 oz||grape tomato, baby tomato, cherry tomatoes
+cucumber|Cucumbers|produce|F||120|each=250;slice=7|f1w|1 each|c|english cucumber, persian cucumber, mini cucumber, kirby cucumber
+zucchini|Zucchini|produce|F||124|each=200|f6d z8m|2 each||courgette, zucchinis
+yellow-squash|Yellow squash|produce|F||124|each=200|f6d z8m|2 each||summer squash, crookneck squash, pattypan squash, squash, green squash
+winter-squash|Winter squash|produce|P||140|each=900|p6w f1w z8m|1 each||butternut squash, acorn squash, delicata squash, kabocha squash, spaghetti squash, pumpkin, sugar pumpkin, kabocha
+mushroom|Mushrooms|produce|F||70|each=18|f6d z8m|8 oz|c|white mushroom, button mushroom, cremini mushroom, baby bella mushroom, baby bella, brown mushroom, chestnut mushroom, mixed mushroom, sliced mushroom, portobello mushroom, portobello, portabella mushroom
+shiitake|Shiitake mushrooms|produce|F|mushroom|70|each=15|f6d|4 oz||shiitake mushroom, shiitake
+oyster-mushroom|Oyster mushrooms|produce|F|mushroom|70|each=15|f5d|4 oz||king oyster mushroom, enoki mushroom, maitake mushroom
+dried-mushroom|Dried mushrooms|canned|P||25|each=3|p1y|1 oz||dried shiitake mushroom, dried porcini mushroom, porcini mushroom, dried shiitake
+broccoli|Broccoli|produce|F||91|each=400;head=400;floret=15;crown=300|f5d z10m|1 lb|c|broccoli floret, broccolini, broccoli crown, broccoli head, chinese broccoli
+cauliflower|Cauliflower|produce|F||107|each=600;head=600;floret=15|f1w z10m|1 each||cauliflower floret, cauliflower rice, riced cauliflower, romanesco cauliflower
+spinach|Spinach|produce|F||30|bunch=300;handful=30;bag=227;leaf=1|f5d z10m|10 oz|c|baby spinach, spinach leaf, frozen spinach, chopped spinach, fresh spinach
+kale|Kale|produce|F||30|bunch=200;leaf=25;handful=20|f5d z8m|1 bunch||lacinato kale, curly kale, baby kale, tuscan kale, dinosaur kale, cavolo nero
+collard|Collard and other greens|produce|F||36|bunch=300|f5d z8m|1 bunch||collard green, swiss chard, chard, mustard green, turnip green, beet green, rainbow chard
+lettuce|Lettuce|produce|F||47|each=500;head=500;leaf=10;bag=280;handful=25|f1w|1 head|c|romaine lettuce, iceberg lettuce, butter lettuce, green leaf lettuce, bibb lettuce, mixed green, salad green, spring mix, romaine, little gem lettuce, red leaf lettuce, boston lettuce, romaine heart, shredded lettuce, escarole, radicchio, endive, frisee, mesclun, microgreen, supergreen blend
+arugula|Arugula|produce|F||20|handful=15;bag=142|f4d|5 oz||rocket, baby arugula, watercress
+cabbage|Cabbage|produce|F||89|each=900;head=900;leaf=25|f4w|1 each||green cabbage, red cabbage, purple cabbage, coleslaw mix, shredded cabbage, savoy cabbage, cole slaw mix
+napa-cabbage|Napa cabbage|produce|F|cabbage|76|each=900;head=900;leaf=40|f2w|1 each||chinese cabbage
+bok-choy|Bok choy|produce|F||70|each=150;head=150;bunch=500|f5d|1 bunch||baby bok choy, pak choi, choy sum, a choy
+brussels-sprout|Brussels sprouts|produce|F||88|each=19|f5d z10m|1 lb||brussel sprout, brussels sprout
+asparagus|Asparagus|produce|F||134|each=16;spear=16;bunch=450|f4d z8m|1 bunch||asparagus spear
+green-bean|Green beans|produce|F||110|each=5;handful=60;can=240|p3y f6d z8m o4d|12 oz|c|string bean, haricot vert, french green bean, snap bean, frozen green bean
+corn|Corn|produce|Z||154|each=90;ear=90;can=250;cob=90|p3y f3d z8m o4d|15 oz|c|sweet corn, corn kernel, corn on the cob, frozen corn, canned corn, ear corn, whole kernel corn, creamed corn, taco sized corn, corn cob, baby corn, sweetcorn
+pea|Peas|frozen|Z||145|can=240|p3y f4d z8m o4d|12 oz|c|green pea, frozen pea, petite pea, sweet pea, english pea, garden pea
+snap-pea|Snap and snow peas|produce|F||98|each=3;handful=30|f5d|8 oz||sugar snap pea, snow pea, sugar pea, mangetout
+eggplant|Eggplant|produce|F||82|each=450|f5d|1 each||aubergine, japanese eggplant, italian eggplant
+beet|Beets|produce|F||136|each=80|f2w|3 each||beetroot, red beet, golden beet
+radish|Radishes|produce|F||116|each=5;bunch=150|f2w|1 bunch||radishe, watermelon radish
+turnip|Turnips and rutabaga|produce|F||130|each=120|f2w|2 each||rutabaga, swede, kohlrabi
+parsnip|Parsnips|produce|F||133|each=120|f3w|3 each||parsnips
+daikon|Daikon|produce|F||116|each=400|f2w|1 each||daikon radish, daikon radishe, jicama
+fennel|Fennel|produce|F||87|each=230;bulb=230|f1w|1 each||fennel bulb, fennel frond
+artichoke|Artichoke hearts|canned|P||168|each=25;can=240;jar=170|p2y f1w o6d|14 oz||artichoke heart, artichoke, marinated artichoke heart
+okra|Okra|produce|F||100|each=12|f3d z10m|1 lb||frozen okra
+tomatillo|Tomatillos|produce|F||132|each=34|f2w|1 lb||tomatillos
+bean-sprout|Bean sprouts|produce|F||104|handful=30|f3d|8 oz||mung bean sprout, sprout, alfalfa sprout
+avocado|Avocados|produce|P||150|each=150|p4d f4d|2 each|c|ripe avocado, hass avocado, guacamole, avacado
+lemon|Lemons|produce|F||244|each=48;wedge=8;slice=6;half=24;juice=48|f4w z4m o4d|2 each|c|lemon juice, lemon zest, lemon wedge, lemon slice, juice lemon, zest lemon, lemon rind, lemon peel, juice from lemon, zest from lemon, bottled lemon juice, meyer lemon, preserved lemon peel, squeezed lemon juice
+lime|Limes|produce|F||244|each=30;wedge=5;slice=4;half=15;juice=30|f4w z4m o4d|2 each|c|lime juice, lime zest, lime wedge, juice lime, zest lime, key lime juice, juice from lime, lime juice from lime, squeezed lime juice, key lime, juice one lime
+orange|Oranges|produce|F||180|each=140;slice=15;wedge=20|p7d f3w|4 each|c|navel orange, naval orange, orange zest, orange peel, zest orange, clementine, tangerine, mandarin orange, blood orange, juice orange, orange slice, mandarin, orange rind
+grapefruit|Grapefruit|produce|F||230|each=250|p7d f3w|2 each||grapefruit juice
+apple|Apples|produce|F||115|each=180;slice=20|p2w f5w|6 each|c|granny smith apple, green apple, honeycrisp apple, gala apple, fuji apple, tart apple, tart green apple, red apple, cooking apple
+banana|Bananas|produce|P||225|each=118|p5d z3m|6 each|c|ripe banana, overripe banana, mashed banana, frozen banana
+plantain|Plantains|produce|P||150|each=180|p6d|2 each||green plantain, ripe plantain
+strawberry|Strawberries|produce|F||150|each=12;pint=340|f4d z10m|1 lb|c|frozen strawberry, strawberries
+blueberry|Blueberries|produce|F||148|pint=340|f1w z10m|6 oz|c|frozen blueberry, blueberries
+raspberry|Raspberries|produce|F||123|pint=300|f3d z10m|6 oz||frozen raspberry, raspberries
+blackberry|Blackberries|produce|F||144|pint=300|f3d z10m|6 oz||blackberries, boysenberry
+mixed-berry|Mixed berries|frozen|Z||145||f3d z10m|16 oz||berry, mixed berry, frozen mixed berry, frozen berry, frozen fruit
+grape|Grapes|produce|F||151|each=5|f1w|2 lb||red grape, green grape, seedless grape
+pineapple|Pineapple|produce|F||165|each=900;ring=45;slice=45;can=560|p2y f4d z6m o5d|20 oz||pineapple chunk, crushed pineapple, pineapple tidbit, pineapple ring, canned pineapple, frozen pineapple
+mango|Mangoes|produce|F||165|each=200|p4d f1w z10m|2 each||frozen mango, mango chunk
+peach|Peaches|produce|F||154|each=150;can=425|p4d f5d z10m|4 each||nectarine, peache, frozen peach, canned peach
+pear|Pears|produce|F||140|each=178|p4d f1w|4 each||bartlett pear, asian pear
+plum|Plums|produce|F||165|each=66|p4d f5d|4 each||pluot
+cherry|Cherries|produce|F||138|each=8|f5d z10m|1 lb||sweet cherry, sour cherry, tart cherry, frozen cherry
+kiwi|Kiwis|produce|F||180|each=70|p5d f2w|4 each||kiwi fruit, kiwifruit
+melon|Melon|produce|F||152|each=1800|p1w f5d|1 each||watermelon, cantaloupe, honeydew, honeydew melon
+pomegranate|Pomegranate|produce|F||174|each=280|p2w f3w|1 each||pomegranate seed, pomegranate aril
+cranberry|Cranberries|produce|F||100|bag=340|f3w z10m|12 oz||fresh cranberry, frozen cranberry
+rhubarb|Rhubarb|produce|F||122|stalk=50|f5d z10m|1 lb||frozen rhubarb
+basil|Fresh basil|produce|F||24|bunch=60;leaf=0.5;handful=12;sprig=2|p5d f4d|1 bunch|h|basil leaf, thai basil, thai basil leaf, sweet basil
+cilantro|Fresh cilantro|produce|F||16|bunch=60;sprig=1;handful=10|f1w|1 bunch|h|cilantro leaf, cilantro leaf tender stem, cilantro leaf stem, coriander leaf, fresh coriander, cilantro stem
+parsley|Fresh parsley|produce|F||60|bunch=60;sprig=1;handful=15|f1w|1 bunch|h|flat leaf parsley, italian parsley, parsley leaf, curly parsley, flat leaf parsley leaf tender stem, parsely
+mint|Fresh mint|produce|F||30|bunch=50;leaf=0.3;sprig=1;handful=10|f6d|1 bunch|h|mint leaf, spearmint, peppermint leaf
+dill|Fresh dill|produce|F||9|bunch=40;sprig=1|f6d|1 bunch|h|dill frond, dill sprig
+rosemary|Fresh rosemary|produce|F||28|sprig=2;bunch=30|f10d z6m|1 bunch|h|rosemary sprig, rosemary leaf
+fresh-thyme|Fresh thyme|produce|F||38|sprig=1;bunch=30|f10d z6m|1 bunch|h|thyme sprig, thyme leaf, fresh thyme leaf, lemon thyme
+fresh-sage|Fresh sage|produce|F||20|leaf=0.5;sprig=2;bunch=20|f1w z6m|1 bunch|h|sage leaf
+lemongrass|Lemongrass|produce|F||67|stalk=15;each=15;bunch=90|f2w z6m|1 bunch|h|lemon grass
+curry-leaf|Curry leaves|produce|F||20|leaf=0.2;sprig=2;bunch=15|f2w z6m|1 bunch|h|kaffir lime leaf, makrut lime leaf
+
+# --- meat
+chicken|Chicken|meat|F||140|each=1800;piece=200;half=900|f2d z9m|3 lb|cm|whole chicken, chicken meat, roasting chicken, chicken piece, cut up chicken, boneless chicken, skinless chicken, chicken liver, chicken carcass, chicken bone
+cooked-chicken|Cooked chicken|meat|F|chicken|140|each=900|f4d z4m|1 lb|m|rotisserie chicken, shredded chicken, leftover chicken, grilled chicken, cooked chicken breast, canned chicken
+chicken-breast|Chicken breast|meat|F|chicken|140|each=225;half=225;piece=225;cutlet=115;tender=55|f2d z9m|2 lb|cm|boneless skinless chicken breast, chicken breast half, chicken tender, chicken tenderloin, chicken cutlet, chicken fillet, chicken breast tender
+chicken-thigh|Chicken thighs|meat|F|chicken|140|each=110;piece=110|f2d z9m|2 lb|cm|boneless skinless chicken thigh, bone in chicken thigh, chicken thigh fillet
+chicken-leg|Chicken legs|meat|F|chicken|140|each=110;piece=110|f2d z9m|2 lb|m|chicken drumstick, drumstick, chicken leg quarter, chicken quarter
+chicken-wing|Chicken wings|meat|F|chicken|140|each=60;piece=60|f2d z9m|3 lb|m|chicken wingette, chicken drumette, wing
+ground-chicken|Ground chicken|meat|F||225|patty=113|f2d z4m|1 lb|m|chicken mince, minced chicken
+turkey|Turkey|meat|F||140|each=5400;slice=28|f2d z9m|3 lb|m|whole turkey, turkey breast, turkey thigh, cooked turkey, leftover turkey, turkey leg, turkey cutlet, turkey tenderloin
+ground-turkey|Ground turkey|meat|F||225|patty=113|f2d z4m|1 lb|cm|turkey mince, lean ground turkey, minced turkey
+beef|Beef|meat|F||140||f4d z9m|2 lb|m|beef meat, cooked beef, veal, veal cutlet, veal shank
+beef-steak|Steak|meat|F|beef|140|each=280;piece=280|f4d z9m|1 lb|cm|steak, flank steak, skirt steak, sirloin steak, sirloin, ribeye, ribeye steak, rib eye steak, new york strip, strip steak, filet mignon, beef tenderloin, round steak, hanger steak, flat iron steak, cube steak, top sirloin, tri tip, beef sirloin
+beef-roast|Beef roast and stew meat|meat|F|beef|140|each=1360;piece=30|f4d z9m|3 lb|m|chuck roast, beef chuck, beef chuck roast, brisket, beef brisket, stew meat, beef stew meat, stewing beef, beef stew, stew beef, round roast, rump roast, pot roast, beef shank, chuck steak, braising steak, boneless beef chuck, oxtail, beef loin, beef cheek, beef neck bone
+beef-ribs|Beef short ribs|meat|F|beef|140|each=250|f4d z9m|3 lb|m|short rib, beef short rib, beef rib
+ground-beef|Ground beef|meat|F||225|patty=113;each=113|f2d z4m|1 lb|cm|ground chuck, lean ground beef, hamburger, hamburger meat, beef mince, minced beef, mince, ground sirloin, hamburger patty, ground round, minced meat, ground meat, ground veal, veal mince
+pork|Pork|meat|F||140||f4d z8m|2 lb|m|pork meat, pulled pork, cooked pork
+pork-chop|Pork chops|meat|F|pork|140|each=200|f4d z8m|1.5 lb|cm|boneless pork chop, bone in pork chop, pork cutlet, pork steak
+pork-shoulder|Pork shoulder|meat|F|pork|140|each=1800|f4d z8m|4 lb|m|pork butt, boston butt, pork roast, pork shoulder roast, pork stew meat
+pork-loin|Pork loin and tenderloin|meat|F|pork|140|each=500|f4d z8m|1.5 lb|m|pork tenderloin, pork loin roast, pork loin
+pork-belly|Pork belly|meat|F|pork|140|each=500;slice=40|f4d z6m|1 lb|m|salt pork, fatback
+pork-ribs|Pork ribs|meat|F|pork|140|each=1000;rack=1000|f4d z6m|3 lb|m|baby back rib, spare rib, sparerib, country style rib, rib, pork neck bone, pork bone, pig foot
+ground-pork|Ground pork|meat|F||225|patty=113|f2d z4m|1 lb|m|pork mince, minced pork
+bacon|Bacon|meat|F||220|each=25;slice=25;strip=25;rasher=25|f2w z2m o7d|12 oz|cm|turkey bacon, thick cut bacon, bacon strip, bacon slice, cooked bacon, streaky bacon, bacon bit, center cut bacon, canadian bacon
+pancetta|Pancetta|meat|F|bacon|130|slice=15|f2w z2m o7d|4 oz|m|guanciale, lardon
+ham|Ham|meat|F||140|slice=28;each=1800;steak=225|f1w z2m o5d|1 lb|cm|cooked ham, ham steak, sliced ham, deli ham, diced ham, black forest ham, smoked ham, ham hock, ham bone
+prosciutto|Prosciutto|meat|F||120|slice=14|f1m z2m o5d|3 oz|m|serrano ham, speck
+sausage|Sausage|meat|F||140|each=85;link=85;patty=45|f2d z2m|1 lb|cm|italian sausage, breakfast sausage, bratwurst, sweet italian sausage, hot italian sausage, pork sausage, sausage link, bulk sausage, chicken sausage, ground sausage, sausage meat, sausage patty, vegan sausage, merguez
+smoked-sausage|Smoked sausage|meat|F|sausage|140|each=85;link=85|f2w z2m o7d|14 oz|m|kielbasa, andouille sausage, andouille, polish sausage
+chorizo|Chorizo|meat|F|sausage|140|each=85;link=85|f1w z2m|9 oz|m|mexican chorizo, spanish chorizo, soyrizo, chourico, linguica
+pepperoni|Pepperoni and salami|meat|F||115|slice=2;each=2|p2m f3m z6m o3w|6 oz||salami, soppressata, genoa salami, summer sausage
+hot-dog|Hot dogs|meat|F||150|each=50;link=50|f2w z2m o7d|8 each|m|frankfurter, frank, wiener
+lunch-meat|Lunch meat|meat|F||140|slice=28|f2w z2m o5d|9 oz|m|deli meat, deli turkey, sliced turkey, roast beef, bologna, corned beef, pastrami, sliced roast beef, deli roast beef, smoked turkey, turkey lunch meat, dried beef, chipped beef
+jerky|Jerky|snacks|P||100|piece=20|p1y o2w|3 oz||beef jerky, meat stick
+lamb|Lamb|meat|F||140|each=200|f4d z8m|2 lb|m|leg of lamb, lamb shoulder, lamb chop, lamb shank, lamb meat, lamb leg, goat meat
+ground-lamb|Ground lamb|meat|F||225|patty=113|f2d z4m|1 lb|m|lamb mince, minced lamb
+venison|Venison and elk|meat|Z||140|each=280|f4d z10m|2 lb|m|elk, deer meat, venison steak, elk steak, elk roast, venison roast, game meat, antelope, moose, venison backstrap, elk backstrap, venison tenderloin, elk stew meat
+ground-venison|Ground venison and elk|meat|Z||225|patty=113|f2d z4m|1 lb|m|ground elk, venison mince, elk burger, deer burger, ground deer, ground game
+bison|Bison|meat|F||140|each=280|f4d z9m|1 lb|m|buffalo meat, bison steak, bison roast
+ground-bison|Ground bison|meat|F||225|patty=113|f2d z4m|1 lb|m|ground buffalo, bison burger
+duck|Duck and game birds|meat|F||140|each=2000|f2d z6m|1 each|m|duck breast, duck leg, pheasant, goose, quail, cornish hen, grouse
+tofu|Tofu|meat|F||250|block=400;each=400|f3w z5m o4d|14 oz|mS|firm tofu, extra firm tofu, silken tofu, super firm tofu, soft tofu, smoked tofu, baked tofu, component tofu cube, bean curd, tofu puff, abura age
+tempeh|Tempeh|meat|F||166|block=227;each=227|f2w z6m o5d|8 oz|mS|soy crumble, textured vegetable protein, seitan, plant based ground, soy curl, meatless crumble
+
+# --- seafood
+salmon|Salmon|seafood|F||140|each=170;fillet=170;piece=170;can=170|f2d z3m|1 lb|mF|salmon fillet, salmon filet, canned salmon, sockeye salmon, skin on salmon fillet
+smoked-salmon|Smoked salmon|seafood|F||136|slice=20|f2w z2m o5d|4 oz|F|lox, gravlax
+trout|Trout|seafood|F||140|each=200;fillet=140|f2d z3m|1 lb|mF|rainbow trout, steelhead, arctic char, trout fillet
+white-fish|White fish|seafood|F||140|each=150;fillet=150;piece=150|f2d z6m|1 lb|mF|cod, tilapia, halibut, haddock, pollock, catfish, sea bass, red snapper, snapper, mahi mahi, walleye, perch, firm white fish, cod fillet, fish fillet, tilapia fillet, grouper, sole, flounder, swordfish, swordfish steak, fish, crappie, bass fillet, northern pike, barramundi, fish stick
+tuna|Canned tuna|canned|P||150|can=142;pouch=74|p3y f3d o3d|5 oz|cmF|tuna, canned tuna, tuna in water, tuna in oil, albacore tuna, oil tuna, tuna packed in oil, chunk light tuna
+tuna-steak|Tuna steak|seafood|F||140|each=170|f2d z3m|1 lb|mF|ahi tuna, yellowfin tuna, sushi grade tuna
+shrimp|Shrimp|seafood|Z||145|each=12|f3d z9m|1 lb|cmH|prawn, large shrimp, jumbo shrimp, cooked shrimp, tiger prawn, frozen shrimp, king prawn
+crab|Crab|seafood|F||120|each=400;can=170;leg=130|p2y f3d z3m o3d|8 oz|mH|crab meat, lump crab meat, crabmeat, imitation crab, dungeness crab
+lobster|Lobster|seafood|F||145|each=600;tail=140|f2d z3m|1 each|mH|lobster tail, lobster meat, crawfish, crayfish
+scallop|Scallops|seafood|F||150|each=20|f2d z4m|1 lb|mH|sea scallop, bay scallop
+clam|Clams and mussels|seafood|F||150|each=15;can=184|p2y f2d z4m o3d|6.5 oz|mH|mussel, minced clam, canned clam, littleneck clam, clam juice, oyster, chopped clam
+squid|Squid and octopus|seafood|F||140|each=85|f2d z4m|1 lb|mH|calamari, octopus
+anchovy|Anchovies|canned|P||150|each=4;fillet=4;tin=56|p2y f2m o2m|2 oz|F|anchovy fillet, anchovy paste, dried anchovy
+sardine|Sardines|canned|P||149|each=24;can=106;tin=106|p3y o3d|4 oz|mF|canned sardine, mackerel, smoked mackerel
+
+# --- dairy and eggs
+milk|Milk|dairy|F||244||f10d z3m o7d|1 gal|cD|whole milk, 2 milk, skim milk, low fat milk, dairy milk, nonfat milk, lowfat milk, reduced fat milk, full fat milk, semi skimmed milk, fat free milk, 1 milk
+plant-milk|Plant milk|dairy|F||240||p6m f3w o8d|64 fl oz||non dairy milk, plant based milk, dairy free milk, rice milk, vegan milk, plant milk
+almond-milk|Almond milk|dairy|F|plant-milk|240||p6m f3w o8d|64 fl oz|N|unsweetened almond milk, cashew milk
+oat-milk|Oat milk|dairy|F|plant-milk|240||p6m f3w o8d|64 fl oz||full fat oat milk
+soy-milk|Soy milk|dairy|F|plant-milk|240||p6m f3w o8d|64 fl oz|S|unsweetened soy milk, soya milk
+buttermilk|Buttermilk|dairy|F||245||f2w z3m o10d|1 quart|D|low fat buttermilk, cultured buttermilk, kefir
+heavy-cream|Heavy cream|dairy|F||238||f3w z4m o8d|1 pint|cD|heavy whipping cream, whipping cream, double cream, cream, thickened cream, cold heavy cream, single cream, table cream
+half-and-half|Half-and-half|dairy|F||242||f3w z3m o8d|1 pint|D|half half, light cream, coffee creamer, creamer, half n half
+whipped-cream|Whipped cream|dairy|F||60||f3w z3m o2w|7 oz|D|whipped topping, cool whip, cream whipped, canned whipped cream
+sour-cream|Sour cream|dairy|F||230||f3w o2w|16 oz|cD|creme fraiche, crème fraîche, mexican crema, crema, light sour cream
+yogurt|Yogurt|dairy|F||245|each=170;container=170|f2w z2m o7d|32 oz|cD|plain yogurt, vanilla yogurt, natural yogurt, whole milk yogurt, yoghurt, plain whole milk yogurt, creamy vegan yogurt
+greek-yogurt|Greek yogurt|dairy|F|yogurt|245|each=150;container=150|f2w z2m o7d|32 oz|D|plain greek yogurt, nonfat greek yogurt, plain milk greek yogurt, nonfat plain greek yogurt, skyr
+butter|Butter|dairy|F||227|each=113;stick=113;pat=5;knob=15|f3m z9m|1 lb|cD|sweet butter, soft butter, browned butter, melted butter, european style butter, stick butter, cultured butter, butter stick
+ghee|Ghee|oils|P||218||p1y o3m|13 oz|D|clarified butter, nitter kibbeh
+margarine|Margarine|dairy|F||227|stick=113;each=113|f5m z1y|1 lb||vegan butter, plant butter, earth balance, dairy free butter, plant based butter, buttery spread
+egg|Eggs|dairy|F||243|each=50;dozen=600;yolk=50;white=50|f5w|12 each|cE|egg yolk, egg white, beaten egg, range egg, hard boiled egg, free range egg, whole egg, yolk, white egg, quail egg, boiled egg, liquid egg, egg wash, egg substitute, egg replacer
+cheese|Cheese|dairy|F||113|slice=21|f2m z6m o3w|8 oz|D|shredded cheese, grated cheese, melting cheese, cheese slice, vegan cheese
+cheddar|Cheddar cheese|dairy|F|cheese|113|slice=21;block=227|f5m z6m o4w|8 oz|cD|sharp cheddar cheese, sharp cheddar, white cheddar, white cheddar cheese, mild cheddar cheese, extra sharp cheddar, shredded cheddar cheese, cheddar jack cheese, aged cheddar
+mozzarella|Mozzarella|dairy|F|cheese|113|slice=28;ball=227;stick=28;block=227|f1m z6m o10d|8 oz|cD|mozzarella cheese, fresh mozzarella, shredded mozzarella, low moisture mozzarella, string cheese, mozzarella ball, bocconcini
+parmesan|Parmesan|dairy|F|cheese|100||f6m z10m o6w|8 oz|cD|parmesan cheese, parmigiano reggiano, parmigiano, pecorino romano, pecorino, romano cheese, grana padano, asiago, grated parmesan cheese, pecorino romano cheese, parmesan rind
+jack-cheese|Jack cheese|dairy|F|cheese|113|slice=21|f5m z6m o4w|8 oz|D|monterey jack cheese, monterey jack, pepper jack cheese, pepper jack, colby jack cheese, colby cheese, colby, muenster cheese, oaxaca cheese
+mexican-cheese|Mexican blend cheese|dairy|F|cheese|113||f2m z6m o10d|8 oz|D|mexican cheese blend, mexican cheese, shredded mexican cheese, cheese blend, italian cheese blend, taco cheese
+swiss-cheese|Swiss cheese|dairy|F|cheese|113|slice=21|f5m z6m o4w|8 oz|D|gruyere, gruyere cheese, emmental, emmental cheese, jarlsberg, swiss, gruyère
+provolone|Provolone and gouda|dairy|F|cheese|113|slice=21|f5m z6m o4w|8 oz|D|provolone cheese, gouda, gouda cheese, smoked gouda, havarti, fontina, fontina cheese, edam
+american-cheese|American cheese|dairy|F|cheese|113|slice=21;each=21|f3m o4w|12 oz|D|velveeta, processed cheese, cheese single
+feta|Feta|dairy|F|cheese|150||f2m z3m o10d|6 oz|D|feta cheese, crumbled feta, crumbled feta cheese, vegan feta, halloumi
+goat-cheese|Goat cheese|dairy|F|cheese|120|log=113|f3w z3m o7d|4 oz|D|chevre, chèvre, crumbled goat cheese
+blue-cheese|Blue cheese|dairy|F|cheese|135||f1m z3m o2w|5 oz|D|gorgonzola, roquefort, crumbled blue cheese, blue cheese crumble, stilton
+cream-cheese|Cream cheese|dairy|F||232|package=227;block=227;brick=227|f6w o10d|8 oz|cD|neufchatel, philadelphia cream cheese, vegan cream cheese, light cream cheese, neufchatel cheese
+ricotta|Ricotta|dairy|F||246|container=425|f2w z2m o5d|15 oz|D|ricotta cheese, milk ricotta, whole milk ricotta
+cottage-cheese|Cottage cheese|dairy|F||225|container=454|f2w o7d|16 oz|D|low fat cottage cheese
+mascarpone|Mascarpone|dairy|F||230|container=227|f3w o5d|8 oz|D|mascarpone cheese
+brie|Brie|dairy|F|cheese|144|wheel=227|f3w o7d|8 oz|D|brie cheese, camembert
+queso-fresco|Queso fresco and cotija|dairy|F|cheese|120||f1m z3m o10d|10 oz|D|cotija cheese, cotija, crumbled queso fresco, paneer, queso blanco
+
+# --- bread and bakery
+bread|Bread|bakery|P||45|slice=28;loaf=680;each=28;baguette=250;piece=28|p6d f10d z3m|1 loaf|cG|white bread, sandwich bread, whole wheat bread, sourdough bread, rye bread, crusty bread, french bread, baguette, italian bread, ciabatta, brioche, white sandwich bread, country bread, bread slice, sourdough, toast, texas toast, crusty country bread, multigrain bread, challah, bread cube
+bun|Buns and rolls|bakery|P||45|each=50|p6d z3m|8 each|cG|hamburger bun, hot dog bun, slider bun, dinner roll, hoagie roll, kaiser roll, burger bun, brioche bun, sandwich roll, hawaiian roll, sub roll, roll, slider roll
+tortilla|Tortillas|bakery|P||45|each=45|p2w f4w z6m|10 each|cG|flour tortilla, wrap, soft taco shell, tortilla wrap, burrito size tortilla, large flour tortilla
+corn-tortilla|Corn tortillas|bakery|F|tortilla|45|each=25|p10d f6w z6m|30 each||corn tortilla, tostada shell, tostada
+taco-shell|Taco shells|grains|P||30|each=13|p6m o3w|12 each||hard taco shell, crunchy taco shell
+pita|Pita and flatbread|bakery|P||45|each=60|p6d z3m|6 each|G|pita bread, naan, naan bread, flatbread, pita pocket, lavash
+english-muffin|English muffins|bakery|P||45|each=57|p1w f3w z3m|6 each|G|english muffins
+bagel|Bagels|bakery|P||45|each=100|p5d z3m|6 each|G|bagels
+croissant|Croissants|bakery|P||45|each=55|p3d z2m|4 each|GD|croissants, cinnamon roll, pastry, danish, sweet roll, donut
+pizza-dough|Pizza dough and crust|bakery|F||240|each=450;ball=450|p1m f4d z3m|1 lb|G|pizza crust, store bought pizza dough, premade pizza crust
+biscuit-dough|Biscuit and roll dough|bakery|F||240|each=45;can=450;tube=227|f2m|16 oz|GD|refrigerated biscuit, buttermilk biscuit, crescent roll, crescent roll dough, biscuit, canned biscuit, cinnamon roll dough
+pie-crust|Pie crust|bakery|F||240|each=225|f2m z6m|2 each|G|pie shell, pastry crust, pie dough, shortcrust pastry, unbaked pie crust, graham cracker crust, tart shell
+puff-pastry|Puff pastry|frozen|Z||240|sheet=245;each=245|f3d z9m|17 oz|G|phyllo dough, filo pastry, phyllo, puff pastry sheet, filo dough, wonton wrapper, egg roll wrapper, dumpling wrapper
+bread-crumb|Breadcrumbs|grains|P||108||p6m z8m o4m|15 oz|cG|breadcrumb, dry breadcrumb, italian breadcrumb, dried breadcrumb, seasoned breadcrumb, bread crumbs, crouton, stuffing mix, stuffing
+panko|Panko|grains|P|bread-crumb|60||p6m z8m o4m|8 oz|G|panko breadcrumb, panko bread crumb, panko crumb
+
+# --- pasta, rice and grains
+pasta|Pasta|grains|P||100|box=454|p2y o1y|16 oz|cG|dried pasta, dry pasta, pasta noodle, gluten free pasta, whole wheat pasta
+spaghetti|Long pasta|grains|P|pasta|100|box=454;bundle=113|p2y o1y|16 oz|cG|spaghetti, linguine, fettuccine, angel hair, angel hair pasta, bucatini, spaghetti noodle, capellini, tagliatelle, pappardelle, thin spaghetti, fettuccini, spaghettini
+short-pasta|Short pasta|grains|P|pasta|100|box=454|p2y o1y|16 oz|cG|short pasta, penne, penne pasta, rotini, rigatoni, macaroni, elbow macaroni, bowtie pasta, farfalle, pasta shell, shell pasta, ziti, fusilli, orecchiette, cavatappi, ditalini, elbow pasta, small pasta, rotini pasta, macaroni noodle, campanelle, gemelli, jumbo pasta shell, medium shell
+lasagna-noodle|Lasagna noodles|grains|P|pasta|100|each=22;sheet=22|p2y o1y|16 oz|G|lasagne sheet, lasagna sheet, lasagna, no boil lasagna noodle, lasagne
+egg-noodle|Egg noodles|grains|P|pasta|60||p2y o1y|12 oz|GE|wide egg noodle
+orzo|Orzo|grains|P|pasta|200||p2y o1y|16 oz|G|orzo pasta, risoni, acini di pepe
+mac-and-cheese|Boxed mac and cheese|grains|P||100|box=206;each=206|p1y|7 oz|cGD|mac cheese, macaroni and cheese, kraft dinner
+ramen|Ramen|grains|P||60|each=85;package=85;brick=85;packet=85|p1y|6 each|G|ramen noodle, instant ramen, instant noodle, instant ramen noodle
+noodle|Asian noodles|grains|P||140|each=200;bundle=100|p2y f1w o6m|10 oz|G|udon noodle, soba noodle, lo mein noodle, chow mein noodle, noodle, chinese noodle, yakisoba noodle, wheat noodle, udon, soba, somen
+rice-noodle|Rice noodles|grains|P||100||p2y o1y|14 oz||rice vermicelli, pad thai noodle, vermicelli noodle, rice stick noodle, cellophane noodle, glass noodle, vermicelli, bean thread noodle, sweet potato noodle, rice paper wrapper, rice paper
+gnocchi|Gnocchi|grains|P||150|package=454|p3m f2w z2m|16 oz|G|potato gnocchi, cauliflower gnocchi
+tortellini|Tortellini and ravioli|grains|F||110|package=255|p6m f2w z2m|20 oz|GDE|ravioli, cheese tortellini, cheese ravioli, frozen ravioli
+rice|White rice|grains|P||185||p3y o2y|5 lb|c|white rice, long grain rice, long grain white rice, jasmine rice, basmati rice, short grain rice, sushi rice, cooked rice, cooked white rice, minute rice, instant rice, medium grain rice, calrose rice, long grain white, glutinous rice, sticky rice, cooked jasmine rice
+brown-rice|Brown rice|grains|P|rice|185||p1y z18m o6m|2 lb||long grain brown rice, cooked brown rice
+arborio|Arborio rice|grains|P|rice|200||p2y o1y|1 lb||risotto rice, carnaroli rice
+wild-rice|Wild rice|grains|P|rice|160||p3y o6m|8 oz||wild rice blend, rice pilaf mix
+quinoa|Quinoa|grains|P||170||p2y o1y|1 lb||cooked quinoa, white quinoa, red quinoa
+couscous|Couscous|grains|P||173||p18m o1y|10 oz|G|pearl couscous, israeli couscous
+barley|Barley, farro and bulgur|grains|P||184||p1y o8m|1 lb|G|pearl barley, farro, bulgur, bulgur wheat, freekeh, wheat berry, millet, buckwheat
+oat|Oats|grains|P||85||p1y o6m|42 oz|c|rolled oat, old fashioned oat, old fashioned rolled oat, quick oat, oatmeal, quick cooking oat, instant oatmeal, porridge oat, jumbo oat
+steel-cut-oat|Steel-cut oats|grains|P||170||p1y o6m|24 oz||steel oat, irish oat, pinhead oat, scottish oatmeal
+cornmeal|Cornmeal|grains|P||157||p1y o6m|24 oz||yellow cornmeal, polenta, coarse cornmeal, fine cornmeal, white cornmeal
+grits|Grits|grains|P||160||p1y o6m|24 oz||corn grit, hominy, stone ground grit
+masa|Masa harina|grains|P||114||p1y o6m|4 lb||masa harina, masa, harina pan
+cereal|Cereal|grains|P||35|box=340|p8m o6w|12 oz|c|corn flake, rice krispie, cheerio, rice cereal, chex cereal, crispy rice cereal, breakfast cereal, corn flake cereal, bran flake, chex
+granola|Granola|snacks|P||110||p6m o2m|12 oz|N|muesli
+pancake-mix|Pancake and baking mix|baking|P||120||p9m o6m|32 oz|cG|bisquick, baking mix, waffle mix, biscuit mix, cornbread mix, corn muffin mix, jiffy corn muffin mix, muffin mix
+
+# --- canned and jarred
+black-bean|Black beans|canned|P||172|can=425|p3y f4d z4m o4d|15 oz|c|canned black bean, dried black bean, black turtle bean
+kidney-bean|Kidney beans|canned|P||177|can=425|p3y f4d z4m o4d|15 oz|c|red kidney bean, dark red kidney bean, chili bean, red bean, adzuki bean
+pinto-bean|Pinto beans|canned|P||171|can=425|p3y f4d z4m o4d|15 oz||dried pinto bean, canned pinto bean, bean, cranberry bean
+white-bean|White beans|canned|P||179|can=425|p3y f4d z4m o4d|15 oz||cannellini bean, great northern bean, navy bean, butter bean, lima bean, white kidney bean, gigante bean, fava bean, broad bean
+chickpea|Chickpeas|canned|P||164|can=425|p3y f4d z4m o4d|15 oz|c|garbanzo bean, garbanzo, canned chickpea, dried chickpea, cooked chickpea, aquafaba
+refried-bean|Refried beans|canned|P||240|can=454|p2y f4d o4d|16 oz||refried black bean
+baked-bean|Baked beans|canned|P||254|can=454|p2y f4d o4d|16 oz||pork and bean, canned baked bean
+lentil|Lentils|canned|P||192|can=425|p2y f4d o1y|1 lb||brown lentil, green lentil, red lentil, french lentil, puy lentil, black lentil, cooked lentil, dried lentil, component lentil, masoor dal, whole masoor, red split lentil, dal
+split-pea|Split peas|canned|P||197||p2y o1y|1 lb||green split pea, yellow split pea, black eyed pea, chana dal, pigeon pea, mung bean, moong dal, toor dal, urad dal
+edamame|Edamame|frozen|Z||155||f4d z8m|12 oz|S|shelled edamame, frozen edamame, soybean
+diced-tomato|Canned tomatoes|canned|P||240|can=411;tin=400|p18m f5d o5d|14.5 oz|c|canned tomato, diced tomatoes, petite diced tomato, whole peeled tomato, fire roasted tomato, fire roasted diced tomato, stewed tomato, san marzano tomato, canned diced tomato, peeled tomato, tinned tomato, canned whole tomato, rotel, rotel tomato, tomato with juice, whole peeled italian tomato, diced tomato with green chile, diced tomato, chopped tomato, chopped canned tomato
+crushed-tomato|Crushed tomatoes|canned|P|diced-tomato|240|can=794|p18m f5d o5d|28 oz||crushed canned tomato, crushed fire roasted tomato, crushed tomato with italian seasoning
+tomato-sauce|Tomato sauce|canned|P||245|can=227|p18m f5d o5d|8 oz|c|tomato puree, passata, tomato passata, canned tomato sauce, tomato purée, tomato pur e
+tomato-paste|Tomato paste|canned|P||262|can=170;tube=130|p2y f1w z3m o7d|6 oz|c|concentrated tomato paste, double concentrated tomato paste
+pasta-sauce|Pasta sauce|canned|P||250|jar=680;can=680|p18m f7d z3m o7d|24 oz|c|marinara sauce, marinara, spaghetti sauce, jarred pasta sauce, tomato basil sauce, vodka sauce, arrabbiata sauce, pizza sauce
+alfredo-sauce|Alfredo sauce|canned|P||250|jar=425|p1y f5d o5d|15 oz|D|jarred alfredo sauce
+cheese-sauce|Cheese sauce and queso|canned|P||250|jar=425|p1y f5d o7d|15 oz|D|queso, nacho cheese, nacho cheese sauce, cheese dip, queso sauce, vegan queso sauce, queso dip
+salsa|Salsa|canned|P||259|jar=454|p1y f5d o2w|16 oz|c|pico de gallo, salsa verde, chunky salsa, green salsa, tomatillo salsa, jarred salsa, picante sauce
+enchilada-sauce|Enchilada sauce|canned|P||245|can=283|p2y f4d o4d|10 oz||red enchilada sauce, green enchilada sauce, taco sauce, mole sauce
+green-chile|Canned green chiles|canned|P||227|can=113|p2y f1w o7d|4 oz||diced green chile, green chile, green chili, chopped green chile, diced green chili, hatch green chile, hatch chile
+chipotle|Chipotles in adobo|canned|P||240|each=15;can=198|p2y f2w z4m o2w|7 oz||chipotle pepper adobo sauce, chipotle in adobo sauce, chipotle chile in adobo sauce, chipotle pepper in adobo sauce, chipotle pepper, chipotle pepper adobo, chipotle chile adobo sauce, adobo sauce, chipotle chile
+roasted-red-pepper|Roasted red peppers|canned|P||150|each=70;jar=340|p2y f10d o10d|12 oz||roasted red bell pepper, jarred roasted red pepper, pimento, pimiento, piquillo pepper
+sun-dried-tomato|Sun-dried tomatoes|canned|P||54|each=3|p9m f6m o1m|7 oz||oil sun dried tomato, sun dried tomato in oil
+olive|Olives|canned|P||135|each=4;can=170;jar=200|p2y f3w o3w|6 oz||black olive, kalamata olive, green olive, castelvetrano olive, sliced olive, stuffed olive, kalmatta olive, pitted olive, niçoise olive
+caper|Capers|canned|P||140||p2y f1y o9m|3.5 oz||caper brine, drained caper
+pickle|Pickles|canned|P||150|each=65;spear=35;slice=7|p1y f3m o2m|24 oz|c|dill pickle, gherkin, cornichon, sweet pickle, pickle chip, pickle juice, bread and butter pickle
+relish|Relish|sauces|P||245||p18m o6m|10 oz||sweet pickle relish, pickle relish, dill relish
+pickled-pepper|Pickled peppers|canned|P||136|each=10|p1y f3m o2m|12 oz||pickled jalapeno, pepperoncini, banana pepper, pickled jalape os, pickled jalapeño, giardiniera
+pickled-onion|Pickled onions|canned|F||150||f3w o3w|12 oz||pickled red onion, component pickled onion, cocktail onion
+sauerkraut|Sauerkraut and kimchi|canned|F||142|jar=454|p1y f4m o1m|16 oz||kimchi
+chicken-broth|Chicken broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z4m o5d|32 fl oz|c|chicken stock, bone broth, low sodium chicken broth, chicken bone broth, broth, stock, turkey stock, turkey broth
+beef-broth|Beef broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z4m o5d|32 fl oz|c|beef stock, beef bone broth, beef consomme, veal stock
+vegetable-broth|Vegetable broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z4m o5d|32 fl oz||vegetable stock, veggie broth, mushroom broth, dashi, vegetable bouillon broth, fish stock, seafood stock, veggie stock, veg stock
+bouillon|Bouillon|canned|P||230|each=4;cube=4;teaspoon=6|p2y f1y o1y|8 oz|c|chicken bouillon, bouillon cube, beef bouillon, better than bouillon, chicken bouillon powder, chicken boullion powder, bouillon powder, chicken bouillon cube, stock cube, chicken stock cube, better than bouillon no chicken base, chicken base, beef base, vegetable bouillon, stock powder, beef bouillon cube, stock pot, vegeta
+cream-soup|Condensed cream soup|canned|P||245|can=298|p2y f3d o3d|10.5 oz|cD|cream chicken soup, cream mushroom soup, cream of chicken soup, cream of mushroom soup, condensed cream of chicken soup, cream of celery soup, condensed cream of mushroom soup, cheddar cheese soup, mushroom soup, cream of broccoli soup
+canned-soup|Canned soup|canned|P||245|can=305|p2y f3d o3d|10.5 oz|c|tomato soup, chicken noodle soup, condensed tomato soup, onion soup mix, dry onion soup mix, soup mix, french onion soup
+canned-chili|Canned chili|canned|P||250|can=425|p3y f3d o3d|15 oz|m|chili with bean, chili without bean, canned stew
+coconut-milk|Coconut milk|canned|P||240|can=400|p2y f5d z2m o5d|13.5 oz||full fat coconut milk, coconut cream, lite coconut milk, light coconut milk, canned coconut milk, unsweetened coconut milk, cream of coconut
+evaporated-milk|Evaporated milk|canned|P||252|can=354|p1y f5d o5d|12 oz|D|canned evaporated milk
+condensed-milk|Sweetened condensed milk|canned|P||306|can=397|p1y f1w o10d|14 oz|D|sweetened condensed milk, dulce de leche
+pumpkin-puree|Pumpkin purée|canned|P||245|can=425|p2y f5d z6m o5d|15 oz||pumpkin purée, canned pumpkin, pumpkin pur e, pumpkin pie filling
+applesauce|Applesauce|canned|P||244|jar=680;each=113;cup=244|p1y f2w o10d|24 oz||unsweetened applesauce, apple sauce, apple butter
+canned-fruit|Canned fruit|canned|P||245|can=425|p2y f4d o4d|15 oz||fruit cocktail, cherry pie filling, pie filling, apple pie filling, fruit, canned pear
+cranberry-sauce|Cranberry sauce|canned|P||277|can=397|p2y f1w o10d|14 oz||whole berry cranberry sauce
+
+# --- baking
+flour|All-purpose flour|baking|P||125||p1y f1y z2y o8m|5 lb|cG|flour, all purpose flour, plain flour, unbleached all purpose flour, ap flour, white flour, wheat flour, unbleached flour, all purpose, maida
+bread-flour|Bread flour|baking|P|flour|127||p1y z2y o8m|5 lb|G|strong white bread flour, strong flour, 00 flour, high gluten flour, strong white flour
+cake-flour|Cake flour|baking|P|flour|115||p1y o8m|2 lb|G|pastry flour, white lily flour
+whole-wheat-flour|Whole wheat flour|baking|P|flour|120||p6m f8m z1y o4m|5 lb|G|white whole wheat flour, wholemeal flour, spelt flour, rye flour, einkorn flour, wholewheat flour, whole wheat pastry flour, buckwheat flour, semolina, semolina flour
+self-rising-flour|Self-rising flour|baking|P|flour|125||p1y o6m|5 lb|G|self raising flour
+almond-flour|Almond flour|baking|P||96||p6m f1y z1y o4m|1 lb|N|ground almond, almond meal, blanched almond flour
+gluten-free-flour|Other flours|baking|P||120||p9m z1y o6m|1 lb||coconut flour, oat flour, rice flour, gluten free flour, tapioca flour, chickpea flour, cassava flour, gluten free all purpose flour, white rice flour, sweet rice flour, glutinous rice flour
+cornstarch|Cornstarch|baking|P||128||p3y o18m|16 oz|c|corn starch, cornflour, corn flour, potato starch, arrowroot powder, tapioca starch, arrowroot, arrowroot starch, tapioca, wheat starch
+sugar|Sugar|baking|P||200|cube=4;packet=4|p5y o2y|4 lb|c|granulated sugar, white sugar, caster sugar, cane sugar, granulated white sugar, superfine sugar, castor sugar, organic cane sugar, turbinado sugar, raw sugar, demerara sugar, rock sugar, coarse sugar, sugar cube, sanding sugar
+brown-sugar|Brown sugar|baking|P||213||p18m o6m|2 lb|c|dark brown sugar, light brown sugar, packed brown sugar, coconut sugar, palm sugar, muscovado sugar, light brown sugar packed, soft brown sugar, jaggery, piloncillo
+powdered-sugar|Powdered sugar|baking|P||120||p2y o18m|2 lb|c|confectioners' sugar, icing sugar, confectioner' sugar, confectioner sugar, confectioners sugar, powdered sugar dusting, sifted powdered sugar
+baking-powder|Baking powder|baking|P||220||p9m o6m|8 oz|c|aluminum free baking powder, aluminum baking powder
+baking-soda|Baking soda|baking|P||220||p2y o6m|16 oz|c|bicarbonate of soda, bicarbonate soda, bicarb soda
+yeast|Yeast|baking|P||150|packet=7;package=7;envelope=7;each=7;sachet=7|p9m f1y o4m|3 each|c|active dry yeast, instant yeast, dry yeast, rapid rise yeast, instant dry yeast, bread machine yeast, fresh yeast
+vanilla|Vanilla extract|baking|P||208|pod=5;each=5;bean=5|p5y o3y|2 fl oz|c|vanilla extract, pure vanilla extract, vanilla bean, vanilla bean paste, vanilla paste, vanilla essence, vanilla pod, vanilla syrup, vanilla bean powder, vanilla powder
+extract|Other extracts|baking|P||208||p4y o3y|1 fl oz||almond extract, peppermint extract, lemon extract, maple extract, orange extract, rum extract, coconut extract, mint extract, butter extract, rose water, orange blossom water, peppermint oil, almond essence, orange essence, flavoring
+cocoa-powder|Cocoa powder|baking|P||85||p2y o1y|8 oz|c|unsweetened cocoa powder, dutch process cocoa powder, cacao powder, cocoa, dark cocoa powder, natural cocoa powder, black cocoa powder, unsweetened cocoa, hot cocoa mix, hot chocolate mix
+chocolate-chip|Chocolate chips|baking|P||170|bag=340|p1y o8m|12 oz|cD|semi sweet chocolate chip, semisweet chocolate chip, dark chocolate chip, milk chocolate chip, mini chocolate chip, mini semi sweet chocolate chip, bittersweet chocolate chip, chocolate chunk, peanut butter chip, butterscotch chip
+chocolate|Baking chocolate|baking|P||170|square=28;bar=113;oz=28|p18m o1y|4 oz|D|dark chocolate, semi sweet chocolate, semisweet chocolate, bittersweet chocolate, unsweetened chocolate, milk chocolate, melted unsweetened chocolate, milk chocolate bar, chocolate bar, chocolate shaving, german chocolate, candy melt, cocoa nib, cacao nib, chocolate square
+white-chocolate|White chocolate|baking|P||170||p1y o6m|11 oz|D|white chocolate chip, white baking chip
+honey|Honey|baking|P||340||p5y o3y|12 oz|c|raw honey, liquid honey, runny honey, clear honey
+maple-syrup|Maple and pancake syrup|baking|P||315||p2y f1y o1y|12 fl oz|c|pure maple syrup, pancake syrup, syrup
+corn-syrup|Corn syrup|baking|P||328||p3y o1y|16 fl oz||light corn syrup, dark corn syrup, golden syrup, glucose syrup, simple syrup, brown rice syrup
+molasses|Molasses|baking|P||337||p2y o1y|12 fl oz||blackstrap molasses, dark molasses, unsulphured molasses, pomegranate molasses, treacle, black treacle
+agave|Agave|baking|P||336||p3y o1y|11 oz||agave nectar, agave syrup, date syrup, stevia, monk fruit sweetener, erythritol, sweetener, sugar substitute, monk fruit, swerve
+shortening|Shortening|baking|P||191||p1y o8m|48 oz||vegetable shortening, crisco
+lard|Lard and bacon fat|oils|F||205||p6m f1y o6m|1 lb||bacon fat, bacon grease, bacon dripping, beef tallow, tallow, schmaltz, duck fat, chicken fat, frying fat, dripping
+powdered-milk|Powdered milk|baking|P||128||p18m o3m|26 oz|D|milk powder, dry milk, nonfat dry milk, dry milk powder, buttermilk powder, skim milk powder
+marshmallow|Marshmallows|baking|P||50|each=7;bag=283|p4m o1m|10 oz||mini marshmallow, marshmallow fluff, marshmallow creme
+sprinkle|Sprinkles and food coloring|baking|P||160||p3y o2y|3 oz||rainbow sprinkle, food coloring, red food coloring, gel food coloring, food colouring, edible glitter, candy eye, green food coloring, nonpareil, edible flower
+gelatin|Gelatin and pudding mix|baking|P||150|packet=7;envelope=7;box=96;package=96|p18m|3.4 oz||unflavored gelatin, gelatin powder, instant pudding mix, vanilla pudding mix, jello, instant vanilla pudding, chocolate pudding mix, powdered gelatin, gelatine, custard powder, agar agar, vanilla instant pudding mix, pectin, jell o, chocolate pudding, agar agar powder, gum arabic powder
+cake-mix|Cake and brownie mix|baking|P||150|box=432;each=432|p1y|15 oz|G|brownie mix, yellow cake mix, cookie mix, chocolate cake mix, white cake mix, angel food cake mix
+cream-of-tartar|Cream of tartar|baking|P||150||p5y o3y|1.5 oz||cream tartar, citric acid, xanthan gum
+coconut|Shredded coconut|baking|P||85||p1y f6m o6m|7 oz||coconut flake, sweetened coconut, unsweetened coconut, shredded coconut, desiccated coconut, unsweetened shredded coconut, sweetened shredded coconut, unsweetened coconut flake, sweetened coconut flake, toasted coconut
+graham-cracker|Graham crackers|snacks|P||84|each=14;sheet=14|p8m o2m|14 oz|G|graham cracker crumb, digestive biscuit, digestive, vanilla wafer, ladyfinger, gingersnap
+nutritional-yeast|Nutritional yeast|spices|P||60||p2y o1y|5 oz||nooch
+sourdough-starter|Sourdough starter|baking|F||240||f1w|1 cup||active sourdough starter, sourdough discard, sourdough starter discard, starter, levain, poolish
+frosting|Frosting|baking|P||275|can=454;container=454|p1y f2w o2w|16 oz||vanilla frosting, cream cheese frosting, buttercream frosting, chocolate frosting, icing, buttercream
+
+# --- spices and dried herbs
+salt|Salt|spices|P||273|pinch=0.4|p10y o10y|26 oz|c|kosher salt, sea salt, table salt, flaky salt, fine sea salt, coarse salt, diamond crystal salt, salt pepper, salt black pepper, salt ground black pepper, flaky sea salt, morton salt, himalayan salt, pink salt, salt flake, maldon salt, coarse sea salt, salt cracked black pepper, morton kosher salt, salt ground pepper, fine salt, pickling salt, pink himalayan salt, flaky, fleur de sel
+pepper|Black pepper|spices|P||110|each=0.05;pinch=0.3;grind=0.1|p4y o3y|3 oz|c|black pepper, ground black pepper, ground pepper, black peppercorn, peppercorn, cracked black pepper, whole black peppercorn, coarse black pepper, black pepper powder, freshly ground pepper, fresh cracked pepper, whole peppercorn, freshly cracked pepper, cracked pepper, fresh pepper, freshly cracked black pepper
+white-pepper|White pepper|spices|P||110||p4y o3y|2 oz||ground white pepper, white pepper powder, pink peppercorn
+garlic-powder|Garlic powder|spices|P||155||p3y o2y|3 oz|c|granulated garlic, dried garlic, garlic granule
+garlic-salt|Garlic salt|spices|P||240||p3y o2y|5 oz||garlic pepper, onion salt
+onion-powder|Onion powder|spices|P||110||p3y o2y|3 oz|c|granulated onion, onion granule
+onion-flake|Dried onion|spices|P||80||p3y o2y|3 oz||dried onion flake, minced onion, dried minced onion, dehydrated onion, onion flake, fried shallot, crispy fried onion, french fried onion, fried onion, crispy onion
+cumin|Cumin|spices|P||96||p3y o2y|2 oz|c|ground cumin, cumin seed, cumin powder, roasted cumin powder, whole cumin seed
+chili-powder|Chili powder|spices|P||128||p3y o2y|3 oz|c|chile powder, chilli powder, ancho chile powder, chipotle powder, chipotle chili powder, kashmiri chile powder, kashmiri red chili powder, ancho chili powder, red chili powder, indian red chili powder, mild chili powder, hot chili powder, new mexico chile powder, chipotle chile powder, red pepper powder, red chilli powder
+dried-chile|Dried chiles|spices|P||80|each=5|p2y o1y|3 oz||dried guajillo chile, dried ancho chile, dried red chile, ancho chile, guajillo chile, dried red chili, dried chile, arbol chile, dried chili, chile de arbol, dried chipotle chile, pasilla chile, dried arbol chile, dried red chilli, dried red chile pepper, dried chili pepper
+paprika|Paprika|spices|P||109||p3y o2y|2 oz|c|sweet paprika, hungarian paprika, hot paprika, paprika powder, pimenton dulce
+smoked-paprika|Smoked paprika|spices|P|paprika|109||p3y o2y|2 oz|c|sweet smoked paprika, spanish paprika, pimenton
+cayenne|Cayenne|spices|P||85||p3y o2y|2 oz|c|cayenne pepper, ground red pepper, ground cayenne pepper, ground cayenne
+red-pepper-flake|Red pepper flakes|spices|P||90||p3y o2y|2 oz|c|crushed red pepper flake, crushed red pepper, chili flake, chilli flake, red chile flake, aleppo pepper, gochugaru, red chili flake, pepper flake, chile flake, hot red pepper flake, chipotle chili flake, korean chili flake
+oregano|Dried oregano|spices|P||48||p3y o2y|1 oz|c|mexican oregano, dried mexican oregano, ground oregano, fresh oregano, oregano leaf
+dried-basil|Dried basil|spices|P||40||p3y o2y|1 oz|c|dried basil leaf
+thyme|Dried thyme|spices|P||48||p3y o2y|1 oz|c|ground thyme, dried thyme leaf
+dried-parsley|Dried parsley|spices|P||20||p3y o2y|1 oz|ch|parsley flake, dried parsley flake
+dried-dill|Dried dill|spices|P||50||p3y o2y|1 oz||dried dill weed, dill weed, dillweed
+dried-rosemary|Dried rosemary|spices|P||50||p3y o2y|1 oz||crushed rosemary, ground rosemary
+sage|Dried sage|spices|P||32||p3y o2y|1 oz||rubbed sage, ground sage, dried sage leaf, poultry seasoning
+bay-leaf|Bay leaves|spices|P||10|each=0.3;leaf=0.3|p3y o2y|0.2 oz|c|dried bay leaf, bay leaves, fresh bay leaf, bay, bayleaf, bayleaves, laurel leaf
+marjoram|Marjoram and tarragon|spices|P||30|sprig=1|p3y o2y|1 oz||tarragon, dried marjoram, dried tarragon, fresh tarragon, savory, dried chive, herbes de provence, herb, mixed herb, dried herb, dried mint, chervil
+cinnamon|Cinnamon|spices|P||125||p3y o2y|2 oz|c|ground cinnamon, cinnamon powder
+cinnamon-stick|Cinnamon sticks|spices|P|cinnamon|100|each=3;stick=3|p4y o3y|1 oz||stick cinnamon
+nutmeg|Nutmeg|spices|P||112||p3y o2y|1 oz|c|ground nutmeg, whole nutmeg, grated nutmeg, mace, ground mace
+ground-ginger|Ground ginger|spices|P||85||p3y o2y|2 oz|c|ginger powder, dried ginger
+clove|Cloves|spices|P||100|each=0.1|p4y o2y|1 oz||ground clove, whole clove, cloves, whole dried clove
+allspice|Allspice|spices|P||96|each=0.1|p3y o2y|1 oz||ground allspice, allspice berry
+cardamom|Cardamom|spices|P||95|pod=0.2;each=0.2|p3y o2y|1 oz||ground cardamom, cardamom pod, green cardamom pod, green cardamom, black cardamom, black cardamom pod, cardamom powder, cardamom seed
+turmeric|Turmeric|spices|P||120||p3y o2y|1 oz||ground turmeric, turmeric powder, tumeric, curcuma
+coriander|Ground coriander|spices|P||80||p3y o2y|1 oz||coriander seed, ground coriander, coriander powder, corriander seed
+curry-powder|Curry powder|spices|P||100||p3y o2y|2 oz||madras curry powder, yellow curry powder, japanese curry roux, curry roux
+garam-masala|Garam masala|spices|P||100||p3y o2y|2 oz||tandoori masala, chaat masala, berbere, ras el hanout
+fennel-seed|Fennel and caraway seed|spices|P||95||p3y o2y|1 oz||caraway seed, anise seed, ground fennel, nigella seed, aniseed, dried fenugreek leaf, fenugreek seed, fenugreek, kasuri methi, caraway, ajwain, ajwain seed, ground anise, anise
+mustard-powder|Ground mustard|spices|P||100||p3y o2y|2 oz||dry mustard, ground mustard, mustard seed, dry mustard powder, black mustard seed, yellow mustard seed, brown mustard seed, english mustard powder
+celery-seed|Celery seed and salt|spices|P||104||p3y o2y|2 oz||celery salt, ground celery seed
+poppy-seed|Poppy seeds|spices|P||145||p2y o1y|2 oz||poppy, poppyseed
+sesame-seed|Sesame seeds|spices|P||144||p1y o6m|2 oz|M|toasted sesame seed, white sesame seed, black sesame seed, roasted sesame seed
+italian-seasoning|Italian seasoning|spices|P||50||p3y o2y|1 oz|c|dried italian seasoning, italian herb, pizza seasoning, italian herb blend
+taco-seasoning|Taco seasoning|spices|P||110|packet=28;package=28;envelope=28;each=28|p2y o1y|1 oz|c|taco seasoning mix, fajita seasoning, chili seasoning, chili seasoning mix, taco seasoning packet, homemade taco seasoning, tajin
+ranch-seasoning|Ranch seasoning|spices|P||110|packet=28;package=28;envelope=28;each=28|p2y o1y|1 oz|D|ranch seasoning mix, ranch dressing mix, dry ranch dressing mix, dry ranch seasoning, ranch packet, italian dressing mix, dry italian dressing mix
+cajun-seasoning|Cajun and seafood seasoning|spices|P||110||p3y o2y|3 oz||creole seasoning, old bay seasoning, old bay, blackening seasoning, seafood seasoning, jerk seasoning
+seasoned-salt|Seasoning blends|spices|P||150||p3y o2y|4 oz|c|seasoning salt, lawry's seasoned salt, lemon pepper, steak seasoning, montreal steak seasoning, everything bagel seasoning, lemon pepper seasoning, bbq rub, adobo seasoning, sazon, all purpose seasoning, seasoning, dry rub, bbq seasoning, mrs dash, za'atar, zaatar, dukkah, spice mix
+pumpkin-pie-spice|Pumpkin and apple pie spice|spices|P||90||p3y o2y|1 oz||apple pie spice, pumpkin spice, mixed spice, gingerbread spice
+five-spice|Five-spice and star anise|spices|P||100|each=2|p3y o2y|1 oz||chinese five spice powder, chinese five spice, five spice powder, star anise
+saffron|Saffron|spices|P||30||p3y o2y|0.05 oz||saffron thread
+other-spice|Other spices|spices|P||90|each=0.2|p3y o2y|1 oz||asafoetida, hing, kala namak, amchur powder, amchur, sumac, juniper berry, pickling spice, dill seed, annatto, annatto seed, achiote, rose petal, lavender, culinary lavender, sichuan peppercorn, szechuan peppercorn, shichimi togarashi, togarashi, korerima, mitmita, cassia bark, dried tangerine peel, citric acid powder
+msg|MSG|spices|P||200||p5y o5y|3 oz||accent seasoning, mushroom powder, dashi powder, hondashi
+
+# --- oils and vinegars
+olive-oil|Olive oil|oils|P||216|drizzle=5|p18m o6m|17 fl oz|c|extra virgin olive oil, virgin olive oil, light olive oil, evoo, best virgin olive oil, simply nature virgin olive oil
+vegetable-oil|Vegetable oil|oils|P||218||p18m o9m|48 fl oz|c|canola oil, neutral oil, sunflower oil, grapeseed oil, peanut oil, corn oil, cooking oil, avocado oil, salad oil, oil, neutral flavored oil, rapeseed oil, frying oil, grape seed oil, neutral cooking oil, safflower oil, soybean oil, flavorless oil, oil for frying
+coconut-oil|Coconut oil|oils|P||218||p2y o1y|14 oz||refined coconut oil, virgin coconut oil
+sesame-oil|Sesame oil|oils|P||218||p1y f2y o8m|8 fl oz|M|toasted sesame oil, dark sesame oil
+chili-oil|Chili oil and crisp|oils|P||218||p1y o6m|6 oz||chili crisp, chile oil, chili crunch, chili crunch oil, chilli oil, chili crisp sauce, crispy chili oil
+cooking-spray|Cooking spray|oils|P||200|spray=1|p2y o1y|6 oz|c|nonstick cooking spray, nonstick spray, non stick cooking spray, non stick spray, olive oil spray, avocado oil spray, baking spray, oil spray
+vinegar|White vinegar|oils|P||239||p5y o3y|32 fl oz|c|distilled white vinegar, vinegar, distilled vinegar, white distilled vinegar, malt vinegar, cane vinegar
+apple-cider-vinegar|Apple cider vinegar|oils|P||239||p5y o2y|16 fl oz|c|cider vinegar, raw apple cider vinegar
+balsamic-vinegar|Balsamic vinegar|oils|P||255||p5y o3y|17 fl oz|c|white balsamic vinegar, balsamic glaze, aged balsamic vinegar, balsamic, balsamic reduction
+wine-vinegar|Wine vinegar|oils|P||239||p5y o2y|16 fl oz||red wine vinegar, white wine vinegar, champagne vinegar, sherry vinegar
+rice-vinegar|Rice vinegar|oils|P||239||p5y o2y|12 fl oz||rice wine vinegar, seasoned rice vinegar, unseasoned rice vinegar, chinese black vinegar, black vinegar, chinkiang vinegar
+
+# --- condiments and sauces
+soy-sauce|Soy sauce|sauces|P||255|packet=9|p3y f2y o1y|15 fl oz|cSG|low sodium soy sauce, tamari, light soy sauce, dark soy sauce, coconut amino, reduced sodium soy sauce, tamari soy sauce, kikkoman naturally brewed soy sauce, liquid amino, shoyu, kecap mani, sweet soy sauce, kecap manis, ketjap manis, dark soya sauce, soya sauce
+worcestershire|Worcestershire sauce|sauces|P||275||p3y o2y|10 fl oz|cF|worcestershire, vegan worcestershire sauce, worcester sauce
+hot-sauce|Hot sauce|sauces|P||240|dash=0.6|p3y o1y|5 fl oz|c|tabasco, tabasco sauce, frank's red hot sauce, frank's redhot, buffalo sauce, buffalo wing sauce, hot pepper sauce, cholula, louisiana hot sauce, frank's hot sauce, buffalo hot sauce
+sriracha|Sriracha|sauces|P||260||p2y o1y|17 oz||sriracha sauce, sriracha hot sauce, hot chili sauce, sriracha hot chili sauce
+ketchup|Ketchup|sauces|P||272|packet=9|p1y f6m o6m|20 oz|c|tomato ketchup, catsup, chili sauce
+mustard|Yellow mustard|sauces|P||250|packet=5|p2y f1y o1y|14 oz|c|yellow mustard, prepared mustard, american mustard, spicy brown mustard, honey mustard
+dijon-mustard|Dijon mustard|sauces|P|mustard|250||p2y f1y o1y|8 oz|c|grain mustard, whole grain mustard, dijon, stone ground mustard, wholegrain mustard
+mayonnaise|Mayonnaise|sauces|P||220|packet=12|p6m f2m o2m|30 oz|cE|mayo, vegan mayo, vegan mayonnaise, kewpie mayonnaise, miracle whip, light mayonnaise, kewpie mayo, japanese mayonnaise, aioli, mayonaise
+bbq-sauce|Barbecue sauce|sauces|P||280||p1y f4m o4m|18 oz|c|barbecue sauce, barbeque sauce
+fish-sauce|Fish sauce|sauces|P||288||p4y o2y|7 fl oz|F|asian fish sauce, vietnamese fish sauce, shrimp paste
+oyster-sauce|Oyster sauce|sauces|P||290||p2y f6m o6m|9 oz|H|vegetarian oyster sauce
+hoisin|Hoisin and teriyaki sauce|sauces|P||290||p2y f1y o6m|9 oz|SG|hoisin sauce, teriyaki sauce, stir fry sauce, plum sauce, duck sauce, sweet chili sauce, sweet and sour sauce, teriyaki marinade, tonkatsu sauce, eel sauce, black bean sauce, char siu sauce, ponzu, ponzu sauce, peanut sauce, schezwan sauce
+chili-paste|Chili paste|sauces|P||270||p2y f1y o9m|8 oz|S|gochujang, sambal oelek, chili garlic sauce, chile garlic sauce, sambal, doubanjiang, harissa, chili bean paste, chili paste, calabrian chili paste, gochujang paste, harissa paste, chili bean sauce, red chilli paste, red chili paste, chilli paste, green chilli paste
+curry-paste|Curry paste|sauces|P||240||p18m f3m o2m|4 oz||red curry paste, thai red curry paste, green curry paste, thai curry paste, yellow curry paste, tamarind paste, tamarind concentrate, tamarind, tikka masala sauce, simmer sauce, tikka masala paste, massaman curry paste, achiote paste
+miso|Miso|sauces|F||275||f1y o9m|14 oz|S|white miso, miso paste, white miso paste, red miso, yellow miso
+tahini|Tahini|sauces|P||240||p1y f6m o4m|16 oz|M|tahini paste, sesame paste, chinese sesame paste
+peanut-butter|Peanut butter|sauces|P||258||p1y f6m o4m|16 oz|cP|creamy peanut butter, smooth peanut butter, crunchy peanut butter, natural peanut butter, chunky peanut butter, inspired peanut butter
+nut-butter|Almond butter and nut spreads|sauces|P||256||p1y f6m o4m|12 oz|N|almond butter, creamy almond butter, cashew butter, nutella, hazelnut spread, chocolate hazelnut spread, sunflower seed butter, almond paste, marzipan, sunflower butter
+jam|Jam and jelly|sauces|P||320||p18m f6m o6m|18 oz|c|raspberry jam, strawberry jam, jelly, preserve, apricot jam, orange marmalade, apricot preserve, grape jelly, fig jam, strawberry preserve, red currant jelly, seedless raspberry jam, blackberry jam, marmalade, raspberry preserve, pepper jelly, red pepper jelly, lemon curd, fruit spread, berry jam
+salad-dressing|Salad dressing|sauces|P||240||p1y f3m o2m|16 fl oz|c|ranch dressing, italian dressing, caesar dressing, vinaigrette, blue cheese dressing, balsamic vinaigrette, thousand island dressing, ranch, french dressing, catalina dressing, tahini dressing, tahini sauce, ginger tahini sauce, sesame dressing
+pesto|Pesto|sauces|F||230||p1y f1m z4m o7d|7 oz|DN|basil pesto, pesto sauce, green pesto, prepared pesto
+horseradish|Horseradish and wasabi|sauces|F||240||f4m o3m|8 oz||prepared horseradish, wasabi, wasabi paste, cream style horseradish, horseradish sauce
+steak-sauce|Steak sauce and liquid smoke|sauces|P||260||p2y o1y|10 oz||a1 steak sauce, a1 sauce, liquid smoke, browning sauce, kitchen bouquet, gravy master
+water-chestnut|Water chestnuts and bamboo shoots|canned|P||140|can=227|p2y f4d o4d|8 oz||water chestnut, bamboo shoot, sliced water chestnut, heart of palm
+gravy|Gravy|sauces|P||240|packet=25;jar=340|p18m f3d o3d|12 oz|G|brown gravy mix, gravy mix, brown gravy, turkey gravy, au jus gravy mix, au jus mix, chicken gravy mix
+hummus|Hummus and dips|sauces|F||246||f3w o7d|10 oz|M|bean dip, french onion dip, dip, spinach dip, dipping sauce, tzatziki, baba ganoush
+chocolate-syrup|Chocolate and caramel sauce|sauces|P||300||p1y f6m o6m|24 oz|c|caramel sauce, hot fudge, chocolate sauce, caramel syrup, hot fudge sauce, caramel, caramel candy, chocolate fudge sauce
+white-wine|White wine|drinks|P||236|bottle=750|p2y f5d o5d|25 fl oz||dry white wine, cooking wine, vermouth, dry vermouth, sauvignon blanc, champagne, prosecco, sparkling wine
+red-wine|Red wine|drinks|P||236|bottle=750|p3y f5d o5d|25 fl oz||dry red wine, wine, burgundy wine, port, marsala, marsala wine, port wine, pinot noir, cabernet sauvignon, full bodied red wine
+rice-wine|Rice wine, mirin and sherry|sauces|P||240||p3y f1y o6m|10 fl oz||shaoxing wine, mirin, sake, dry sherry, chinese cooking wine, sherry, chinese rice wine, rice cooking wine, shaoxing cooking wine, shaoxing
+beer|Beer|drinks|F||240|each=355;can=355;bottle=355|p6m f8m o1d|6 each|G|lager, stout, guinness, ale, dark beer, light beer, hard cider, cascade hop
+liquor|Liquor|drinks|P||230|shot=44|p20y o5y|25 fl oz||bourbon, vodka, rum, dark rum, brandy, whiskey, tequila, gin, white rum, cognac, triple sec, spiced rum, kahlua, orange liqueur, cointreau, irish cream, amaretto, light rum, whisky, scotch, coffee liqueur, baileys, limoncello, grand marnier, mezcal, bitter, angostura bitter, campari, aperol, elderflower liqueur, amaretto liqueur, irish cream liqueur, ouzo, grenadine, liqueur
+
+# --- nuts, seeds and dried fruit
+walnut|Walnuts|nuts|P||117|half=2;each=4|p6m f1y z18m o5m|8 oz|N|chopped walnut, walnut half, walnut halve, walnut piece, toasted walnut
+pecan|Pecans|nuts|P||109|half=1.5;each=3|p6m f9m z18m o5m|8 oz|N|chopped pecan, pecan half, pecan halve, toasted pecan, pecan piece, finely chopped pecan
+almond|Almonds|nuts|P||143|each=1.2|p1y f1y z2y o8m|8 oz|N|slivered almond, sliced almond, blanched almond, roasted almond, flaked almond, whole almond, toasted almond
+cashew|Cashews|nuts|P||137|each=1.5|p9m f1y z1y o5m|8 oz|N|raw cashew, roasted cashew, cashew nut, component cashew cream, cashew cream
+other-nut|Other nuts|nuts|P||130|each=2|p6m f1y z1y o4m|6 oz|N|pistachio, hazelnut, pine nut, macadamia nut, roasted pistachio, shelled pistachio, toasted pine nut, mixed nut, nut, brazil nut, chestnut, chopped nut, pine kernel, macadamia
+peanut|Peanuts|nuts|P||146|each=1|p9m f1y z1y o4m|16 oz|P|roasted peanut, dry roasted peanut, crushed peanut, salted peanut, raw unsalted peanut
+seed|Seeds|nuts|P||140||p1y f1y z1y o8m|8 oz||sunflower seed, pumpkin seed, pepita, chia seed, flaxseed, ground flaxseed, flaxseed meal, hemp seed, hemp heart, hemp seed heart, flax seed, ground flax seed, roasted sunflower seed, flax meal, linseed, toasted pumpkin seed
+raisin|Raisins|nuts|P||145|box=43|p1y f18m o6m|12 oz||golden raisin, currant, sultana, dried currant
+dried-cranberry|Dried cranberries|nuts|P||120||p1y f18m o6m|6 oz||craisin, dried cherry, dried blueberry
+date|Dates and dried fruit|nuts|P||147|each=20|p1y f18m o6m|8 oz||medjool date, pitted date, dried apricot, dried fig, prune, dried fruit, chopped dried apricot, dried date, dried mango, trail mix, fig, inspired date, deglet noor date, freeze dried strawberry, candied ginger, crystallized ginger, dried apple
+
+# --- snacks
+tortilla-chip|Tortilla chips|snacks|P||35|each=2;bag=340;handful=20|p3m o1w|12 oz|c|corn chip, frito, dorito, nacho chip, pita chip
+potato-chip|Chips|snacks|P||30|bag=227;handful=20|p3m o1w|8 oz|c|potato chip, chip, cheese puff
+pretzel|Pretzels|snacks|P||45|each=6;bag=454|p8m o2w|16 oz|G|pretzel stick, pretzel twist, mini pretzel
+seaweed|Nori and seaweed|canned|P||20|sheet=3;each=3|p1y o3m|1 oz||nori, kombu, kelp, wakame, dried kelp, shredded nori, furikake, bonito flake
+popcorn|Popcorn|snacks|P||200|bag=85|p2y o1y|3 each||popcorn kernel, popped popcorn, microwave popcorn
+cracker|Crackers|snacks|P||60|each=3;sleeve=113|p8m o1m|13 oz|cG|saltine, ritz cracker, saltine cracker, butter cracker, club cracker, cracker crumb, oyster cracker, crushed cracker, ritz, saltines, buttery cracker, rice cake
+cookie|Cookies|snacks|P||90|each=12|p4m o2w|14 oz|G|oreo cooky, oreo, oreo cookie, cooky, chocolate sandwich cookie, shortbread cookie, biscoff cookie, chocolate wafer cookie, gingerbread cookie, nilla wafer, oreo crumb, cookie crumb, pound cake, cake, angel food cake, cupcake, muffin
+candy|Candy|snacks|P||200|each=8|p1y o6m|10 oz||chocolate candy, peppermint candy, candy cane, m m, peanut butter cup, candy corn, toffee bit, toffee, gummy bear, tj s dark chocolate peanut butter cup, reese's peanut butter cup, caramel bit, maraschino cherry, hershey kiss, chocolate kiss
+granola-bar|Granola and protein bars|snacks|P||100|each=35|p9m|6 each|c|protein bar, granola bar, snack bar, energy bar, cereal bar
+protein-powder|Protein powder|other|P||100|scoop=30|p18m o6m|2 lb|D|vanilla protein powder, whey protein, collagen powder, chocolate protein powder, protein shake, meal replacement
+
+# --- frozen
+mixed-vegetable|Frozen vegetables|frozen|Z||140|bag=340;can=240|p3y f3d z8m o3d|12 oz|c|frozen mixed vegetable, stir fry vegetable, mixed vegetable, frozen vegetable, vegetable, vegetable medley, pea and carrot, frozen pea and carrot, stir fry vegetable mix
+french-fry|Fries and hash browns|frozen|Z||110|bag=907|f3d z10m|28 oz|c|french fry, tater tot, hash brown, frozen hash brown, frozen french fry, frozen potato, frozen hash brown potato, hashbrown, shredded hash brown, potato puff, fry, sweet potato fry, oven fry, onion ring, frozen onion ring, sweet potato tot
+ice-cream|Ice cream|frozen|Z||140|scoop=70|z4m o6w|48 fl oz|cD|vanilla ice cream, gelato, sherbet, sorbet, frozen yogurt, popsicle, chocolate ice cream
+frozen-pizza|Frozen pizza|frozen|Z||240|each=600|f3d z4m|1 each|cGD|pizza
+frozen-waffle|Frozen waffles and breakfast|frozen|Z||60|each=35|f3d z4m|10 each|G|waffle, frozen pancake, breakfast sandwich, frozen breakfast burrito
+frozen-meal|Frozen meals and snacks|frozen|Z||240|each=280|f3d z5m|1 each|c|frozen dinner, frozen burrito, chicken nugget, frozen dumpling, potsticker, pot sticker, frozen meatball, meatball, corn dog, pizza roll, egg roll, spring roll, frozen lasagna, chicken patty, popcorn chicken, breaded chicken
+
+# --- drinks
+water|Water|drinks|P||237|ice=20;each=20;bottle=500|p2y|24 each|b|cold water, warm water, boiling water, hot water, ice water, lukewarm water, cool water, tap water, filtered water, cup water, pasta water, ice, ice cube, water room temperature, bottled water, room temperature water, tepid water, cold tap water, crushed ice, reserved pasta water, icy water
+coffee|Coffee|drinks|P||85|cup=10;pod=10|p1y f4d o1m|12 oz|c|instant coffee, espresso, espresso powder, instant espresso powder, brewed coffee, ground coffee, strong coffee, cold brew, instant espresso, coffee bean, cold brew coffee, strong brewed coffee, hot coffee, coffee powder, instant coffee powder
+tea|Tea|drinks|P||20|bag=2;each=2|p2y o1y|20 each|c|black tea, green tea, tea bag, matcha powder, matcha, black tea bag, chai tea, earl grey tea, green tea bag, hibiscus tea, loose leaf tea, herbal tea
+orange-juice|Orange juice|drinks|F||248||p6m f2w z8m o8d|52 fl oz|c|fresh orange juice, squeezed orange juice, orange juice concentrate, frozen orange juice concentrate
+juice|Other juice|drinks|F||248||p9m f2w o8d|64 fl oz||apple juice, apple cider, pineapple juice, cranberry juice, lemonade, tomato juice, pomegranate juice, grape juice, unsweetened pomegranate juice, vegetable juice, v8 juice, fruit juice, white grape juice, clamato, carrot juice, coconut water
+soda|Soda and sparkling water|drinks|P||240|each=355;can=355|p9m o2d|12 each|c|cola, coca cola, ginger ale, sprite, club soda, sparkling water, lemon lime soda, coke, root beer, seltzer, soda water, tonic water, ginger beer, dr pepper, sparkling mineral water, soda pop, energy drink, sports drink, gatorade, carbonated water

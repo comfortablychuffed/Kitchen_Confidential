@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A serving dome with a keyhole. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M54,31.6a3.9,3.9 0,0 1,2.6 6.8A22.6,22.6 0,0 1,76.6 61.4H31.4A22.6,22.6 0,0 1,51.4 38.4A3.9,3.9 0,0 1,54 31.6zM54,44.6a4.6,4.6 0,0 0,-2.5 8.46L50,58.6H58L56.5,53.06A4.6,4.6 0,0 0,54 44.6z" />
+    <path android:fillColor="#F2BE6A" android:pathData="M29.5,64.8H78.5A2.6,2.6 0,0 1,78.5 70H29.5A2.6,2.6 0,0 1,29.5 64.8z" />
+</vector>
