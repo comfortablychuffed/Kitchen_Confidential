@@ -1,0 +1,14 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+out/
+# made by scripts/data and packed into the app by the build
+app/src/main/assets/data/
+data-cache/
+__pycache__/
+# never commit an unencrypted key
+*.p12
+*.jks
