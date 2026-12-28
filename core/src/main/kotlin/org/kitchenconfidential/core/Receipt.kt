@@ -601,6 +601,23 @@ object Receipts {
     /** A receipt added twice doubles the kitchen, so each leaves its mark for a while. */
     fun mark(r: Receipt): String = "receipt:" + (r.store ?: "") + ":" + (r.day ?: 0) + ":" + r.items.map { it.printed + it.count + it.price }.sorted().joinToString("|").hashCode()
 
+    /**
+     * What came into the kitchen some other way since that day, scanned at home or with a first
+     * list of everything, is left out: it's most likely the same milk.
+     */
+    fun compare(k: Kitchen, rows: List<SetupRow>, day: Int?): List<SetupRow> {
+        if (day == null) return rows
+        // Checked off the grocery list is something else: the receipt takes the place of those (Actions.add).
+        val here = k.packs.filter { it.added >= day && !it.listed && !it.meal }.toMutableList()
+        return rows.map { r ->
+            if (r.out != null || r.food == null) return@map r
+            val same = here.filter { p ->
+                p.food == r.food.key && (p.size.u.kind != r.size.u.kind || (p.size.n * p.size.u.base) / (r.size.n * r.size.u.base).coerceAtLeast(1e-9) in 0.75..1.34)
+            }.take(r.count)
+            if (same.size < r.count) r else { here.removeAll(same); r.copy(out = Setup.HERE) }
+        }
+    }
+
     /** Remembers what this store's names stand for, the way they were just put right. */
     fun remember(k: Kitchen, added: List<SetupRow>, left: List<SetupRow>): Kitchen {
         val m = HashMap(k.learned)

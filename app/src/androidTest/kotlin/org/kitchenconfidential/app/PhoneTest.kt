@@ -151,9 +151,9 @@ class PhoneTest {
             val b = LabelArt.draw(phone.targetContext, l, size)
             assertEquals((size.wide * 300).toInt(), b.width)
             // As printed, and as small as a phone sees it from an arm's length.
-            assertEquals(size.name, l, Label.read(scan(b)!!.text))
+            assertEquals(size.name, l, Label.read(scan(b)?.text.orEmpty()))
             val far = Bitmap.createScaledBitmap(b, b.width * 5 / 9, b.height * 5 / 9, true)
-            assertEquals("$size from afar", l, Label.read(scan(far)!!.text))
+            assertEquals("$size from afar", l, Label.read(scan(far)?.text.orEmpty()))
         }
         val pdf = LabelArt.pdf(List(5) { LabelArt.draw(phone.targetContext, l, LabelSize.MEDIUM) }, LabelSize.MEDIUM)
         assertEquals("%PDF", String(pdf, 0, 4))

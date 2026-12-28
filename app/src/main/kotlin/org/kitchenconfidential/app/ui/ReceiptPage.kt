@@ -142,7 +142,7 @@ private suspend fun understand(store: Store, lines: List<String>): Pair<Receipt,
             store.lookup.onPhone(b, store.book) ?: if (food && k.settings.online && asked < 12) { asked++; store.lookup.online(b, store.book) } else null
         }
     }
-    r to rows
+    r to Receipts.compare(k, rows, r.day)
 }
 
 /** A picture was shared: only the person knows what it's of. */

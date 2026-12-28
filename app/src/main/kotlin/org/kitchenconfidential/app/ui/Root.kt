@@ -99,7 +99,7 @@ class Nav {
     fun go(p: Page) { pages.add(p) }
     fun back() { if (pages.isNotEmpty()) pages.removeAt(pages.size - 1) }
     fun swap(p: Page) { back(); go(p) }
-    fun home(t: Tab) { pages.clear(); tab = t }
+    fun home(t: Tab) { pages.clear(); tab = t; item = null; pack = null }
     fun recipesWith(food: String) { use = food; home(Tab.RECIPES) }
 
     /** Opens a package on the kitchen tab. */

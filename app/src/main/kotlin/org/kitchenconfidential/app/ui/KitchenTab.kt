@@ -166,7 +166,7 @@ fun KitchenTab() {
     }
     val key = nav.item
     if (key != null) {
-        if (k.packs.any { it.food == key }) ItemSheet(key) { nav.item = null; nav.pack = null } else LaunchedEffect(key) { nav.item = null }
+        if (k.packs.any { it.food == key }) ItemSheet(key) { nav.item = null; nav.pack = null } else LaunchedEffect(key) { nav.item = null; nav.pack = null }
     }
 }
 

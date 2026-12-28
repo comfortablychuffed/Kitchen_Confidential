@@ -217,6 +217,20 @@ class ReceiptTest {
         assertTrue(Receipts.notFood("Spring Valley Vitamin C Gummies", null))
     }
 
+    @Test fun whatWasScannedAtHomeIsNotAddedTwice() {
+        val act = Actions(book, today)
+        val r = rows(delivery)
+        var k = act.add(Kitchen(), NewPack("milk", "Great Value Whole Milk", Amt(1.0, U.GAL), barcode = "078742351865"))
+        k = act.add(k, NewPack("black-bean", "Black beans", Amt(15.0, U.OZ), 2)) // two of the four
+        k = act.add(k, NewPack("spinach", "Spinach", Amt(16.0, U.OZ))) // another size: another package
+        k = Actions(book, today - 9).add(k, NewPack("greek-yogurt", "Yogurt", Amt(21.2, U.OZ), 2)) // from before that day
+        k = act.need(k, "Bananas")
+        k = act.check(k, k.groceries[0].id) // checked off in the store: the receipt takes its place
+        val c = Receipts.compare(k, r, today - 3).filter { it.out == Setup.HERE }.map { it.food!!.key }
+        assertEquals(listOf("milk"), c)
+        assertEquals(r, Receipts.compare(k, r, null))
+    }
+
     @Test fun addingOneTicksOffTheList() {
         val act = Actions(book, today)
         val before = Actions(book, today - 4)

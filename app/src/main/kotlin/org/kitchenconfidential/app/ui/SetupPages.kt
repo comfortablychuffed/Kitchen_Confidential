@@ -95,7 +95,9 @@ fun SetupFilePage(start: List<SetupRow>, receipt: Receipt?, lines: List<String>,
     var shop by rememberSaveable { mutableStateOf(receipt?.let { it.store ?: store.kitchen.value.settings.store }.orEmpty()) }
     var bought by rememberSaveable { mutableStateOf(receipt?.day?.let { typed(Days.date(it)) }.orEmpty()) }
     var place by rememberSaveable { mutableStateOf(true) }
-    val day = Days.parse(bought, today)?.takeIf { it <= today }
+    // Without a year it's the last one, never the next.
+    val day = Days.parse(bought, today)?.let { if (it > today) Days.of(Days.date(it).minusYears(1)) else it }?.takeIf { it <= today }
+    val here = remember { if (receipt == null) 0 else start.count { it.out == Setup.HERE } }
     val seen = remember { receipt?.let { store.kitchen.value.seen[Receipts.mark(it)] } }
     // Things that are here already can still learn where they're kept.
     val placeable = remember { start.filter { it.out == Setup.HERE && it.spot != null }.let { l -> if (l.isEmpty()) 0 else Setup.place(store.kitchen.value, l, store.actions()).second } }
@@ -143,7 +145,7 @@ fun SetupFilePage(start: List<SetupRow>, receipt: Receipt?, lines: List<String>,
                     Text("This receipt was added ${Days.near(seen, today)}. Adding it again puts everything in the kitchen twice.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            item(key = "how") { Note((if (rows.size == 1) "1 item. " else "${rows.size} items. ") + "Tap one to fix it, untick what shouldn't go in.") }
+            item(key = "how") { Note((if (rows.size == 1) "1 item. " else "${rows.size} items. ") + "Tap one to fix it, untick what shouldn't go in." + if (here > 0) " ${if (here == 1) "1 is" else "$here are"} in the kitchen already, added since that day, so ${if (here == 1) "it's" else "they're"} left out." else "") }
             if (placeable > 0) item(key = "place") { Toggle("Set where things are kept", place, "$placeable of the things already in the kitchen get their spot from this file") { place = it } }
             if (asked.isNotEmpty()) {
                 item(key = "s-asked") { Section("Say what these are", count = asked.size) }
@@ -186,8 +188,8 @@ private fun LookRow(r: SetupRow, on: Boolean, today: Int, onTap: () -> Unit, onT
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2,
             )
             // A squeezed name from a register, to check against the paper.
-            val as_ = r.printed?.takeIf { p -> p.none { it.isLowerCase() } }
-            if (as_ != null || r.note.isNotEmpty()) Text(listOfNotNull(as_, r.note.ifEmpty { null }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val paper = r.printed?.takeIf { p -> p.none { it.isLowerCase() } }
+            if (paper != null || r.note.isNotEmpty()) Text(listOfNotNull(paper, r.note.ifEmpty { null }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (r.out != null) Tag(r.out!!) else if (r.food == null) Tag("Counts as?", Tone.SOON)
     }
