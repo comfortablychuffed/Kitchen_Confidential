@@ -44,17 +44,22 @@ fun MoreTab() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Head("More")
         Column(Modifier.padding(horizontal = 18.dp)) {
+            Item("How to use this app", "Every part of it, in short", Ic.Help, onClick = { nav.go(Page.HowTo()) })
             Item("Weekly review", Alerts.reviewText(store, k), Ic.History, onClick = { nav.go(Page.Review()) })
+            Item("Convert amounts", "Cups, spoons, gallons, grams, ounces, pounds", Ic.Scale, onClick = { nav.go(Page.Converter()) })
+            Section("Filling the kitchen")
+            Item("From a receipt", "A photo, or an order from Walmart or Sam's Club", Ic.Receipt, onClick = { nav.go(Page.FromReceipt()) })
+            Item("AI prompts", "To have ChatGPT, Claude or Gemini make a food list or a recipe for this app", Ic.Robot, onClick = { nav.go(Page.AiPrompts()) })
+            Item("Use a setup file", "Made for you from a video of your shelves", Ic.File, onClick = { nav.go(Page.SetupHelp()) })
+            Item("The basics", "Spices, baking, condiments, to tick off", Ic.List, onClick = { nav.go(Page.Staples()) })
+            Item("Locations", k.spots.filter { !it.whole }.let { l -> if (l.isEmpty()) "Pictures of your shelves, and what's on them" else l.take(3).joinToString(", ") { it.name } + if (l.size > 3) " and ${l.size - 3} more" else "" }, Ic.Shelves, onClick = { nav.go(Page.Places()) })
+            Item("Save the kitchen as a list", "A spreadsheet file, the same format", Ic.Save, onClick = { save.launch("kitchen-${Days.date(today)}.csv") })
             Section("What recipes may use")
             Item("Swaps", (if (k.mySwaps.isEmpty()) "Beef for chicken, shallots for onions" else "${k.mySwaps.size} of your own") + if (k.settings.closeOnly) ", close ones only" else "", Ic.Swap, onClick = { nav.go(Page.SwapList()) })
             Item("Avoid", avoidText(k), Ic.Block, onClick = { nav.go(Page.AvoidList()) })
             Item("Always there", k.settings.always.mapNotNull { store.book[it]?.name?.lowercase() }.joinToString(", ").replaceFirstChar { it.uppercase() }.ifEmpty { "Nothing" }, Ic.Pin, onClick = { nav.go(Page.Always()) })
             Section("Buying")
             Item("Keep on hand", if (k.keep.isEmpty()) "Suggested when low or out" else "${k.keep.size} ${if (k.keep.size == 1) "food" else "foods"}", Ic.Box, onClick = { nav.go(Page.KeepList()) })
-            Section("Filling the kitchen")
-            Item("The basics", "Spices, baking, condiments, to tick off", Ic.List, onClick = { nav.go(Page.Staples()) })
-            Item("Use a setup file", "Made for you from a video of your shelves", Ic.File, onClick = { nav.go(Page.SetupHelp()) })
-            Item("Save the kitchen as a list", "A spreadsheet file, the same format", Ic.Save, onClick = { save.launch("kitchen-${Days.date(today)}.csv") })
             Section("The app")
             Item("Reminders", if (!k.settings.alerts || !Alerts.allowed(store.app)) "Off" else "Each day at ${clock(k.settings.alertAt)}", Ic.Bell, onClick = { nav.go(Page.AlertSettings()) })
             Item("Backup", if (k.settings.backup == null) "Only this phone's own backup so far" else if (k.settings.backedUp == 0) "On" else "Last one ${Days.near(k.settings.backedUp, today)}", Ic.Folder, onClick = { nav.go(Page.BackupSettings()) })
@@ -234,6 +239,13 @@ fun BackupPage(onBack: () -> Unit) {
         }
         Section("The phone's own backup")
         Note("If Google backup is on in the phone's settings, Android keeps a copy too, about once a day. It comes back when you set up a new phone or install the app again.")
+        val before = remember { store.beforeUpdate() }
+        val saveBefore = rememberSaveBefore(store)
+        if (before != null) {
+            Section("From before the last update")
+            Note("Everything as it was in version ${before.from}. The app keeps it until the next update.")
+            Quiet("Save it", icon = Ic.Save) { saveBefore() }
+        }
         Section("Restore")
         Quiet("Open a backup", icon = Ic.History) { open("application/zip") }
     }
@@ -331,7 +343,7 @@ fun AboutPage(onBack: () -> Unit) {
         Section("Made with")
         Item("Jetpack Compose, CameraX, Kotlin, ZXing", "Apache License 2.0", onClick = { license = "Apache-2.0.txt" })
         Item("ZXing-C++", "Reads the barcodes. Apache License 2.0", onClick = { license = "Apache-2.0.txt" })
-        Item("ML Kit by Google", "Reads recipe photos, on the phone", onClick = page("https://developers.google.com/ml-kit/terms"))
+        Item("ML Kit by Google", "Reads photos of recipes and receipts, on the phone", onClick = page("https://developers.google.com/ml-kit/terms"))
         Item("Material Symbols", "The icons, by Google. Apache License 2.0", onClick = { license = "Apache-2.0.txt" })
         Item("Barlow Condensed", "The headings, by Jeremy Tribby. SIL Open Font License", onClick = { license = "barlow-condensed-OFL.txt" })
     }

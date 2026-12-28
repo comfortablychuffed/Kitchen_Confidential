@@ -30,14 +30,20 @@ class Lookup(private val app: Context) {
         }
     }
 
-    suspend fun find(b: Barcode, book: FoodBook, online: Boolean): Product? = withContext(Dispatchers.IO) {
-        try {
-            list?.find(b.code)?.let { return@withContext it.product(book) }
-        } catch (e: Exception) {
-            Logs.error("looking up ${b.code}", e)
-        }
-        if (!online || b.store != null) return@withContext null
-        try {
+    suspend fun find(b: Barcode, book: FoodBook, online: Boolean): Product? = withContext(Dispatchers.IO) { onPhone(b, book) ?: if (online) online(b, book) else null }
+
+    /** On the list that's inside the app. */
+    fun onPhone(b: Barcode, book: FoodBook): Product? = try {
+        list?.find(b.code)?.product(book)
+    } catch (e: Exception) {
+        Logs.error("looking up ${b.code}", e)
+        null
+    }
+
+    /** At Open Food Facts. Waits for the answer: not for the main thread. */
+    fun online(b: Barcode, book: FoodBook): Product? {
+        if (b.store != null) return null
+        return try {
             val url = "https://world.openfoodfacts.org/api/v2/product/${b.code}.json?fields=product_name,product_name_en,generic_name,brands,quantity,categories_tags"
             Product.openFoodFacts(String(Net.get(url)), book)
         } catch (e: Net.Refused) {

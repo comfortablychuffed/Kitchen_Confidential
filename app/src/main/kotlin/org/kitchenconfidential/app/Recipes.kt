@@ -41,6 +41,7 @@ class Recipes(private val store: Store) {
     fun start() {
         store.scope.launch(Dispatchers.IO) {
             try {
+                store.keepBefore()
                 toRestore?.let { l -> l.forEach { put(it.id, it.source, it.text) } }
                 toRestore = null
                 val had = prefs.getInt("starter", 0)
@@ -125,6 +126,12 @@ class Recipes(private val store: Store) {
 
     suspend fun text(id: String): String? = withContext(Dispatchers.IO) {
         db.readableDatabase.rawQuery("SELECT body FROM recipe WHERE id = ?", arrayOf(id)).use { if (it.moveToFirst()) it.getString(0) else null }
+    }
+
+    /** Recipe files someone sent, or an assistant made: each is saved under its name, so the same one again takes the place of the first. */
+    suspend fun import(files: List<String>, name: String = "Recipe"): List<Card> = files.map { t ->
+        val r = Cook.parse(t, name)
+        save("shared:" + Names.key(r.title).replace(' ', '-').take(60), "shared", if ("title" in r.meta) t else Cook.withMeta(t, mapOf("title" to r.title)))
     }
 
     suspend fun save(id: String, src: String, text: String, meal: Meal? = null): Card = withContext(Dispatchers.IO) {

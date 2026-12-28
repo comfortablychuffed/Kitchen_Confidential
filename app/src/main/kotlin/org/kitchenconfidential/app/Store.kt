@@ -44,11 +44,24 @@ class Store(val app: Context) {
         private set
     val recipes = Recipes(this)
     val lookup = Lookup(app)
+    val look = Look(app)
+    private val prefs = app.getSharedPreferences("app", Context.MODE_PRIVATE)
     private var backedUp: Kitchen? = null
     /** The kitchen before the last change. */
     private var last: Kitchen? = null
 
+    /** What's being cooked now, the last one started at the end. */
+    private val stove = MutableStateFlow(Cooking.read(prefs.getString("cooking", null), System.currentTimeMillis()))
+    val cooking: StateFlow<List<Cooking>> = stove
+
+    /** Kept from before an update, until the next one. */
+    private val before = File(app.filesDir, "before")
+    private val news = MutableStateFlow<Updated?>(null)
+    /** Set after an update, until the person has saved a copy or waved it away. */
+    val updated: StateFlow<Updated?> = news
+
     init {
+        noticeUpdate()
         state.value = load()
         refresh(null, state.value)
         backedUp = state.value
@@ -93,6 +106,20 @@ class Store(val app: Context) {
         if (before?.foods != k.foods || before.mySwaps != k.mySwaps || before.swapsOff != k.swapsOff) swaps = SwapBook(book, Core.text("swaps.txt"), k.mySwaps, k.swapsOff)
     }
 
+    /** Starts cooking something, or keeps how far it is. */
+    fun cook(c: Cooking) {
+        val now = c.copy(since = System.currentTimeMillis())
+        stoveIs(if (stove.value.any { it.recipe == c.recipe }) stove.value.map { if (it.recipe == c.recipe) now else it } else stove.value + now)
+    }
+
+    /** It's done, or it isn't being made after all. */
+    fun offStove(recipe: String) = stoveIs(stove.value.filter { it.recipe != recipe })
+
+    private fun stoveIs(l: List<Cooking>) {
+        stove.value = l
+        prefs.edit().putString("cooking", if (l.isEmpty()) null else Cooking.write(l)).apply()
+    }
+
     fun matcher(k: Kitchen): Matcher = Matcher(book, swaps, Stock(book, k.packs, k.settings.always, today()), k.avoid, k.settings.closeOnly)
 
     // ---- the file ----------------------------------------------------------------------------
@@ -129,6 +156,63 @@ class Store(val app: Context) {
         }
     }
 
+    // ---- after an update ---------------------------------------------------------------------
+
+    /**
+     * Runs before anything is read or changed: when this is another version than last time, the
+     * kitchen's file is copied as it is. The backup made from it comes a moment later (keepBefore).
+     */
+    private fun noticeUpdate() {
+        val now = BuildConfig.VERSION_CODE
+        // 0.1.0 only wrote down which version its recipes came with.
+        val had = prefs.getInt("version", prefs.getInt("starter", 0))
+        if (had == now) return
+        try {
+            if (had in 1 until now && file.baseFile.exists()) {
+                before.deleteRecursively()
+                before.mkdirs()
+                file.baseFile.copyTo(File(before, "kitchen.json"))
+                prefs.edit().putString("before", "${had / 10000}.${had / 100 % 100}.${had % 100}").putBoolean("beforeAsked", false).apply()
+                Logs.add("update", "From ${had / 10000}.${had / 100 % 100}.${had % 100} to ${BuildConfig.VERSION_NAME}")
+            }
+        } catch (e: Exception) {
+            Logs.error("keeping a copy before the update", e)
+        }
+        prefs.edit().putInt("version", now).apply()
+    }
+
+    /** Makes the copy from before an update a whole backup, with recipes and photos. Called before the recipes are touched. */
+    fun keepBefore() {
+        val raw = File(before, "kitchen.json")
+        val zip = File(before, "backup.zip")
+        try {
+            if (raw.exists() && !zip.exists()) {
+                val k = Kitchen.from(Json.map(raw.readText()))
+                val tmp = File(before, "backup.new")
+                Backup.write(tmp.outputStream(), k, recipes.mine(k), pictures(k))
+                tmp.renameTo(zip)
+            }
+            if (zip.exists() && !prefs.getBoolean("beforeAsked", true)) news.value = Updated(prefs.getString("before", null) ?: "an older version", zip)
+        } catch (e: Exception) {
+            Logs.error("the backup from before the update", e)
+        }
+    }
+
+    /** The backup from before the last update, while it's kept. */
+    fun beforeUpdate(): Updated? = File(before, "backup.zip").takeIf { it.exists() }?.let { Updated(prefs.getString("before", null) ?: "an older version", it) }
+
+    fun updateSeen() { prefs.edit().putBoolean("beforeAsked", true).apply(); news.value = null }
+
+    suspend fun saveBefore(to: Uri): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val f = beforeUpdate()?.file ?: return@withContext false
+            app.contentResolver.openOutputStream(to, "wt")?.use { o -> f.inputStream().use { it.copyTo(o) } } != null
+        } catch (e: Exception) {
+            Logs.error("saving the backup from before the update", e)
+            false
+        }
+    }
+
     // ---- backups -----------------------------------------------------------------------------
 
     /** Called when the app is left: writes the backup, if anything changed. */
@@ -152,7 +236,7 @@ class Store(val app: Context) {
         }
     }
 
-    private fun pictures(k: Kitchen): List<File> = (k.packs.mapNotNull { it.photo } + k.snaps.map { it.file }).distinct().map { File(photos, it) }.filter { it.isFile }
+    private fun pictures(k: Kitchen): List<File> = (k.packs.mapNotNull { it.photo } + k.snaps.map { it.file } + k.spots.flatMap { it.photos }).distinct().map { File(photos, it) }.filter { it.isFile }
 
     /** Photos nothing uses any more go after two days, when it's too late to undo what let go of them. */
     fun tidy() {

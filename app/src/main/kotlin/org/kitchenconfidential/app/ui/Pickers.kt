@@ -105,16 +105,25 @@ fun rememberFilePicker(onPick: suspend (Uri) -> Unit): (String) -> Unit {
     return { type -> l.launch(arrayOf(type)) }
 }
 
+/** The same for several files at once. */
+@Composable
+fun rememberFilesPicker(onPick: suspend (List<Uri>) -> Unit): (List<String>) -> Unit {
+    val store = LocalStore.current
+    val then by rememberUpdatedState(onPick)
+    val l = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { u -> if (u.isNotEmpty()) store.scope.launch { then(u) } }
+    return { types -> l.launch(types.toTypedArray()) }
+}
+
 /** Takes a photo with the phone's camera app. The photo is made smaller and kept with the app's own. */
 @Composable
-fun rememberCamera(onPhoto: (File) -> Unit): () -> Unit {
+fun rememberCamera(max: Int = 1800, onPhoto: (File) -> Unit): () -> Unit {
     val store = LocalStore.current
     val app = LocalContext.current
     val then by rememberUpdatedState(onPhoto)
     var name by rememberSaveable { mutableStateOf("") }
     val take = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val f = File(store.photos, name)
-        if (ok) store.scope.launch { if (Files.shrink(app, f)) then(f) } else f.delete()
+        if (ok) store.scope.launch { if (Files.shrink(app, f, max)) then(f) } else f.delete()
     }
     fun go() {
         val f = Files.newPhoto(store)
@@ -132,6 +141,14 @@ fun rememberGallery(onPhoto: (File) -> Unit): () -> Unit {
     val store = LocalStore.current
     val then by rememberUpdatedState(onPhoto)
     val l = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) store.scope.launch { Files.keep(store, u)?.let { then(it) } } }
+    return { l.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+}
+
+/** Several pictures at once: the screenshots of one long order. In the order they were picked. */
+@Composable
+fun rememberPictures(onPick: (List<Uri>) -> Unit): () -> Unit {
+    val then by rememberUpdatedState(onPick)
+    val l = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { u -> if (u.isNotEmpty()) then(u) }
     return { l.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 }
 

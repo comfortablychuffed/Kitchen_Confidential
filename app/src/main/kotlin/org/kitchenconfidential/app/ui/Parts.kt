@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -95,6 +96,22 @@ fun Section(title: String, modifier: Modifier = Modifier, count: Int? = null, st
         if (count != null) Text("$count", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.outline)
         Spacer(Modifier.weight(1f))
         action()
+    }
+}
+
+/** A section that folds: the whole line is the button. `hint` shows what's hidden when it's folded. */
+@Composable
+fun Folding(title: String, open: Boolean, modifier: Modifier = Modifier, count: Int? = null, sticky: Boolean = false, hint: @Composable RowScope.() -> Unit = {}, onToggle: () -> Unit) {
+    Row(
+        (if (sticky) Modifier.background(MaterialTheme.colorScheme.background) else Modifier).fillMaxWidth().clickable(onClickLabel = if (open) "Fold" else "Unfold", onClick = onToggle).then(modifier).heightIn(min = 52.dp).padding(top = 8.dp, bottom = 4.dp).semantics { stateDescription = if (open) "Open" else "Folded" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (open) Ic.Down else Ic.Next, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(6.dp))
+        Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (count != null) Text("$count", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.outline)
+        Spacer(Modifier.weight(1f))
+        if (!open) hint()
     }
 }
 
@@ -224,6 +241,25 @@ fun <T> Drop(options: List<T>, value: T, label: (T) -> String, modifier: Modifie
         }
         DropdownMenu(open, { open = false }) { for (o in options) DropdownMenuItem({ Text(label(o)) }, { open = false; onPick(o) }) }
     }
+}
+
+/** A little box to ask for one line of text. */
+@Composable
+fun AskText(title: String, start: String, label: String, yes: String = "Save", lines: Int = 1, number: Boolean = false, note: String? = null, okay: (String) -> Boolean = { it.isNotBlank() }, extra: (@Composable () -> Unit)? = null, onClose: () -> Unit, onDone: (String) -> Unit) {
+    var t by rememberSaveable { mutableStateOf(start) }
+    val here = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(150); runCatching { here.requestFocus() } }
+    AlertDialog(
+        onClose, title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column {
+                if (note != null) Note(note)
+                Field(t, label, Modifier.focusRequester(here), number = number, lines = lines, done = ImeAction.Done, onDone = { if (okay(t)) { onClose(); onDone(t.trim()) } }) { t = it }
+                extra?.invoke()
+            }
+        },
+        confirmButton = { TextButton({ onClose(); onDone(t.trim()) }, enabled = okay(t)) { Text(yes) } }, dismissButton = { TextButton(onClose) { Text("Cancel") } },
+    )
 }
 
 /** A date, typed the way people write them ("3/14", "Mar 2027", "2 weeks"), or picked. */

@@ -23,10 +23,11 @@ fun ItemSheet(food: String, onClose: () -> Unit) {
     val k by store.kitchen.collectAsStateWithLifecycle()
     val today = store.today()
     val row = rows(k.packs.filter { it.food == food }, store.book).firstOrNull() ?: return
-    var at by rememberSaveable { mutableStateOf(row.packs[0].id) }
+    var at by rememberSaveable { mutableStateOf(nav.pack ?: row.packs[0].id) }
     val p = row.packs.firstOrNull { it.id == at } ?: row.packs[0]
     val f = store.book[p.food]
     var gone by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
 
     fun done(say: String, change: Actions.(Kitchen) -> Kitchen) {
         val last = row.packs.size == 1
@@ -72,6 +73,13 @@ fun ItemSheet(food: String, onClose: () -> Unit) {
 
             Section("Where")
             Pick(Place.entries, p.place, { it.label }) { to -> store.act(if (to == Place.FREEZER || p.place == Place.FREEZER) "${row.name}: ${if (to == Place.FREEZER) "frozen" else "thawing"}, new date" else null) { move(it, p.id, to) } }
+            val spots = k.spotsIn(p.place)
+            if (spots.isEmpty()) TextButton({ adding = true }, contentPadding = PaddingValues(0.dp)) { Icon(Ic.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Name the spot, like \"spice cabinet\"") }
+            else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (x in spots) FilterChip(p.spot == x.id, { store.act { putIn(it, listOf(p.id), if (p.spot == x.id) null else x.id) } }, { Text(x.name) }, leadingIcon = { Icon(Ic.Shelves, null, Modifier.size(18.dp)) })
+                AssistChip({ adding = true }, { Text("New") }, leadingIcon = { Icon(Ic.Add, null, Modifier.size(18.dp)) })
+            }
+            k.spot(p.spot)?.photos?.firstOrNull()?.let { f -> Picture(File(store.photos, f).path, Modifier.padding(top = 6.dp).fillMaxWidth().height(120.dp).clipCard().clickable { nav.go(Page.Photo(f)); onClose() }, 700, "Picture of ${k.spot(p.spot)?.name}") }
 
             Section("Best by") {
                 if (p.opened == null && f?.shelf?.opened != null) TextButton({ store.act("${row.name}: opened today") { open(it, p.id) } }) { Text("Opened it") }
@@ -87,6 +95,7 @@ fun ItemSheet(food: String, onClose: () -> Unit) {
                 TextButton({ if (d != null) store.act { edit(it, p.copy(expires = d, guessed = false)) }; typing = null }, enabled = d != null || t.isBlank()) { Text(if (t.isBlank()) "Cancel" else "Set") }
             }
             if (p.opened != null) Note("Opened ${dayText(p.opened!!, today)}")
+            if (p.meal) Note("Made ${dayText(p.added, today)}" + if (p.made.isEmpty()) "" else ", with ${p.made.joinToString(", ")}")
             if (p.note.isNotEmpty()) Note(p.note)
 
             if (!p.meal && f != null) {
@@ -98,9 +107,12 @@ fun ItemSheet(food: String, onClose: () -> Unit) {
                 }
                 Prices(store, k, p, today)
             }
-            TextButton({ gone = true }, Modifier.padding(top = 6.dp)) { Text("Added by mistake", color = MaterialTheme.colorScheme.error) }
+            if (p.meal || p.place == Place.FREEZER) Quiet(if (p.meal && row.packs.size > 1) "Labels to print" else "Label to print", Modifier.padding(top = 12.dp).fillMaxWidth(), Ic.Label) { onClose(); nav.go(Page.Labels(if (p.meal) row.packs.map { it.id } else listOf(p.id))) }
+            else TextButton({ onClose(); nav.go(Page.Labels(listOf(p.id))) }, Modifier.padding(top = 6.dp), contentPadding = PaddingValues(0.dp)) { Icon(Ic.Label, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Label to print") }
+            TextButton({ gone = true }, contentPadding = PaddingValues(0.dp)) { Text("Added by mistake", color = MaterialTheme.colorScheme.error) }
         }
     }
+    if (adding) EditSpot(null, p.place, { adding = false }) { n -> store.act { x -> putIn(saveSpot(x, n), listOf(p.id), n.id) } }
     if (gone) Confirm("Take it off the list?", "As if it was never added. Use \"Used up\" or \"Tossed\" for something you had.", "Take it off", danger = true, onClose = { gone = false }) { done("${row.name}: taken off") { remove(it, p.id) } }
 }
 

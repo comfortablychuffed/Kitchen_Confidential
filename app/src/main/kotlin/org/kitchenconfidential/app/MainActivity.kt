@@ -41,11 +41,15 @@ class MainActivity : ComponentActivity() {
             "kitchen" -> { nav.home(Tab.KITCHEN); nav.soon = true }
             "review" -> { nav.home(Tab.KITCHEN); nav.go(Page.Review()) }
         }
-        if (i?.action != Intent.ACTION_SEND) return
-        val stream = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else @Suppress("DEPRECATION") i.getParcelableExtra(Intent.EXTRA_STREAM)
+        val store = (application as App).store
+        val files: List<Uri> = when (i?.action) {
+            Intent.ACTION_SEND -> listOfNotNull(if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else @Suppress("DEPRECATION") i.getParcelableExtra(Intent.EXTRA_STREAM))
+            Intent.ACTION_SEND_MULTIPLE -> (if (Build.VERSION.SDK_INT >= 33) i.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java) else @Suppress("DEPRECATION") i.getParcelableArrayListExtra(Intent.EXTRA_STREAM)).orEmpty()
+            else -> return
+        }
         val text = i.getStringExtra(Intent.EXTRA_TEXT)
-        if (stream != null) lifecycleScope.launch { nav.incoming((application as App).store, stream) }
-        else if (!text.isNullOrBlank()) nav.incoming(text)
+        if (files.isNotEmpty()) lifecycleScope.launch { nav.incoming(store, files) }
+        else if (!text.isNullOrBlank()) nav.incoming(store, text)
     }
 
     companion object {

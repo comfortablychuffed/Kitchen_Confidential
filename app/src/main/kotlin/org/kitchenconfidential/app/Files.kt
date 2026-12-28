@@ -3,6 +3,7 @@ package org.kitchenconfidential.app
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -23,12 +24,12 @@ object Files {
 
     fun uri(app: Context, f: File): Uri = FileProvider.getUriForFile(app, app.packageName + ".files", f)
 
-    /** Camera photos are 3 to 10 MB; a kitchen shelf reads fine at a tenth of that. */
-    suspend fun shrink(app: Context, f: File): Boolean = withContext(Dispatchers.IO) {
+    /** Camera photos are 3 to 10 MB; a kitchen shelf reads fine at a tenth of that. A receipt's small print needs more. */
+    suspend fun shrink(app: Context, f: File, max: Int = 1800): Boolean = withContext(Dispatchers.IO) {
         try {
-            val b = Pictures.load(app, f.path, 1200) ?: return@withContext false
+            val b = Pictures.load(app, f.path, max * 2 / 3) ?: return@withContext false
             val side = maxOf(b.width, b.height)
-            val s = if (side <= 1800) b else Bitmap.createScaledBitmap(b, b.width * 1800 / side, b.height * 1800 / side, true)
+            val s = if (side <= max) b else Bitmap.createScaledBitmap(b, b.width * max / side, b.height * max / side, true)
             val tmp = File(f.path + ".new")
             tmp.outputStream().use { s.compress(Bitmap.CompressFormat.JPEG, 82, it) }
             tmp.renameTo(f)
@@ -51,8 +52,12 @@ object Files {
     }
 
     class Read(val name: String, val bytes: ByteArray) {
-        val text: String get() = String(bytes)
-        val zip: Boolean get() = bytes.size > 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
+        val text: String by lazy { String(bytes) }
+        private fun starts(s: String) = bytes.size > s.length && s.indices.all { bytes[it] == s[it].code.toByte() }
+        val zip: Boolean get() = starts("PK")
+        val pdf: Boolean get() = starts("%PDF")
+        val picture: Boolean get() = starts("\u0089PNG") || (bytes.size > 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()) || starts("RIFF") || starts("GIF8") || (bytes.size > 12 && String(bytes, 4, 8, Charsets.ISO_8859_1).let { it.startsWith("ftyphe") || it.startsWith("ftypmif") || it.startsWith("ftypavif") })
+        val page: Boolean get() = text.take(4000).let { t -> t.contains("<html", true) || t.contains("<!doctype html", true) || t.contains("multipart/related", true) }
     }
 
     suspend fun read(app: Context, from: Uri): Read? = withContext(Dispatchers.IO) {
@@ -75,25 +80,33 @@ object Files {
         return out.toByteArray()
     }
 
-    fun write(app: Context, to: Uri, text: String): Boolean = try {
-        app.contentResolver.openOutputStream(to, "wt")?.use { it.write(text.toByteArray()) } != null
+    fun write(app: Context, to: Uri, text: String): Boolean = write(app, to, text.toByteArray())
+
+    fun shareText(app: Context, text: String, title: String) = send(app, Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_SUBJECT, title), title)
+
+    fun shareFile(app: Context, name: String, text: String, type: String = "text/plain") = shareFiles(app, listOf(name to text.toByteArray()), type)
+
+    /** Hands files to another app: named, and only for as long as it needs them. */
+    fun shareFiles(app: Context, files: List<Pair<String, ByteArray>>, type: String) {
+        val dir = File(app.cacheDir, "share")
+        dir.deleteRecursively()
+        dir.mkdirs()
+        val uris = files.map { (name, bytes) -> uri(app, File(dir, name).also { it.writeBytes(bytes) }) }
+        val i = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0]) else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        i.setType(type).putExtra(Intent.EXTRA_SUBJECT, files[0].first).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        i.clipData = ClipData.newRawUri(files[0].first, uris[0]).also { c -> uris.drop(1).forEach { c.addItem(ClipData.Item(it)) } }
+        send(app, i, files[0].first)
+    }
+
+    fun write(app: Context, to: Uri, bytes: ByteArray): Boolean = try {
+        app.contentResolver.openOutputStream(to, "wt")?.use { it.write(bytes) } != null
     } catch (e: Exception) {
         Logs.error("writing a file", e)
         false
     }
 
-    fun shareText(app: Context, text: String, title: String) = send(app, Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_SUBJECT, title), title)
-
-    fun shareFile(app: Context, name: String, text: String, type: String = "text/plain") {
-        val dir = File(app.cacheDir, "share")
-        dir.deleteRecursively()
-        dir.mkdirs()
-        val f = File(dir, name)
-        f.writeText(text)
-        val u = uri(app, f)
-        val i = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        i.clipData = ClipData.newRawUri(name, u)
-        send(app, i, name)
+    fun copy(app: Context, text: String, what: String) {
+        app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(what, text))
     }
 
     private fun send(app: Context, i: Intent, title: String) = open(app, Intent.createChooser(i, title))

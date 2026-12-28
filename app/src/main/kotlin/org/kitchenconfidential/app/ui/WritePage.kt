@@ -20,13 +20,14 @@ import com.google.zxing.qrcode.QRCodeWriter
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.launch
+import org.kitchenconfidential.app.Files
 import org.kitchenconfidential.app.Logs
 import org.kitchenconfidential.app.Recipes
 import org.kitchenconfidential.core.*
 
 /** A recipe of one's own: typed, pasted, or read from a photo. Also edits one that's saved. */
 @Composable
-fun WritePage(id: String?, text: String, onBack: () -> Unit) {
+fun WritePage(id: String?, text: String, picture: Uri?, onBack: () -> Unit) {
     val store = LocalStore.current
     val nav = LocalNav.current
     val app = LocalContext.current
@@ -37,7 +38,8 @@ fun WritePage(id: String?, text: String, onBack: () -> Unit) {
     var minutes by remember { mutableStateOf("") }
     var meal by remember { mutableStateOf<Meal?>(null) }
     var url by remember { mutableStateOf<String?>(null) }
-    var old by remember { mutableStateOf<Recipe?>(null) }
+    /** What else came with it, and isn't in the boxes: its picture, author and tags. */
+    var rest by remember { mutableStateOf<Draft?>(null) }
     var reading by remember { mutableStateOf(false) }
 
     fun fill(d: Draft) {
@@ -47,25 +49,20 @@ fun WritePage(id: String?, text: String, onBack: () -> Unit) {
         if (serves.isBlank()) serves = d.servings?.let { Num.show(it) } ?: ""
         if (minutes.isBlank()) minutes = d.minutes?.toString() ?: ""
         if (url == null) url = d.url
+        if (rest == null) rest = d
+    }
+
+    /** Pasted or shared text: a recipe file ("@onion{1}"), or just words. */
+    fun take(t: String) {
+        fill(Draft.read(t))
+        if (meal == null) meal = Cook.files(t).firstOrNull()?.let { Cook.parse(it).meal }
     }
 
     LaunchedEffect(Unit) {
-        if (text.isNotBlank()) fill(TextRecipe.parse(text))
+        if (text.isNotBlank()) take(text)
         if (id != null) store.recipes.text(id)?.let { t ->
-            val r = Cook.parse(t)
-            old = r
-            title = r.title
-            var part: String? = null
-            ings = r.ings.joinToString("\n") { i ->
-                val head = if (i.part != part) { part = i.part; if (i.part != null && i.part != "Steps") "${i.part}:\n" else "" } else ""
-                val size = i.each?.let { " (${it.show()})" } ?: ""
-                head + listOf(i.amt?.show()?.let { it + size } ?: "", (listOf(i.name) + i.or).joinToString(" or ")).filter { it.isNotEmpty() }.joinToString(" ") + (if (i.note.isEmpty()) "" else ", ${i.note}")
-            }
-            steps = r.method.joinToString("\n") { it.text }
-            serves = r.servings?.let { Num.show(it) } ?: ""
-            minutes = r.minutes?.toString() ?: ""
+            fill(Draft.of(Cook.parse(t)))
             meal = store.recipes.cards.value?.firstOrNull { it.id == id }?.meal
-            url = r.url
         }
     }
 
@@ -73,7 +70,7 @@ fun WritePage(id: String?, text: String, onBack: () -> Unit) {
         reading = true
         val done: (String) -> Unit = { t ->
             reading = false
-            if (t.isBlank()) store.say("No text could be read in that photo") else fill(TextRecipe.parse(t))
+            if (t.isBlank()) store.say("No text could be read in that photo") else take(t)
             f.delete()
         }
         try {
@@ -87,15 +84,15 @@ fun WritePage(id: String?, text: String, onBack: () -> Unit) {
             done("")
         }
     }
+    LaunchedEffect(Unit) { if (picture != null) Files.keep(store, picture)?.let { read(it) } ?: store.say("That picture couldn't be opened") }
     val shoot = rememberCamera { read(it) }
     val choose = rememberGallery { read(it) }
     @Suppress("DEPRECATION") val clip = androidx.compose.ui.platform.LocalClipboardManager.current
 
     Sheet(if (id == null) "New recipe" else "Edit recipe", onBack, bottom = {
         Wide("Save", enabled = title.isNotBlank() && ings.isNotBlank()) {
-            val o = old
             val lines = ings.lines().map { it.trim() }.filter { it.isNotEmpty() }
-            val d = Draft(title.trim(), lines, steps.lines().map { it.trim().replace(Regex("^\\d+[.)]\\s+"), "") }.filter { it.isNotEmpty() }, Num.read(serves)?.first, minutes.trim().toIntOrNull() ?: Cook.minutes(minutes), url, o?.image, o?.author, o?.tags.orEmpty(), o?.meta.orEmpty().filterKeys { it.startsWith("nutrition") })
+            val d = Draft(title.trim(), lines, steps.lines().map { it.trim().replace(Regex("^\\d+[.)]\\s+"), "") }.filter { it.isNotEmpty() }, Num.read(serves)?.first, minutes.trim().toIntOrNull() ?: Cook.minutes(minutes), url, rest?.image, rest?.author, rest?.tags.orEmpty(), rest?.extra.orEmpty())
             store.scope.launch {
                 val own = id != null && store.recipes.cards.value?.firstOrNull { it.id == id }?.let { Recipes.own(it) } == true
                 val to = if (own) id!! else "my:" + UUID.randomUUID().toString().take(8)
@@ -109,12 +106,12 @@ fun WritePage(id: String?, text: String, onBack: () -> Unit) {
     }) {
         if (id == null) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Quiet("Paste", icon = Ic.Paste) { clip.getText()?.text?.takeIf { it.isNotBlank() }?.let { fill(TextRecipe.parse(it)) } ?: store.say("There's no text to paste") }
+                Quiet("Paste", icon = Ic.Paste) { val c = clip.getText()?.text; if (c.isNullOrBlank()) store.say("There's no text to paste") else take(c) }
                 Quiet("Photograph a page", icon = Ic.Camera, onClick = shoot)
                 Quiet("From a picture", icon = Ic.Photo, onClick = choose)
             }
             if (reading) Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)); Text("Reading the photo…") }
-            else Note("Paste a whole recipe and it's sorted into the boxes below. More than one photo is fine: each adds to what's there.")
+            else Note("Paste a whole recipe, or what an AI app made of one, and it's sorted into the boxes below. More than one photo is fine: each adds to what's there.")
         }
         Field(title, "Name") { title = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

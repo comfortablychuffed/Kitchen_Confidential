@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.kitchenconfidential.app.Alerts
+import org.kitchenconfidential.app.Sorted
 import org.kitchenconfidential.app.Store
 import org.kitchenconfidential.core.*
 
@@ -47,14 +48,43 @@ fun leftText(packs: List<Pack>): String {
 
 fun part(d: Double): String = when { d >= 0.97 -> "all"; d >= 0.7 -> "about ¾"; d >= 0.6 -> "about ⅔"; d >= 0.42 -> "about ½"; d >= 0.29 -> "about ⅓"; d >= 0.17 -> "about ¼"; else -> "a little" }
 
+/** The date, when it's near. With `always`, also when it isn't: for the list that's sorted by it. */
 @Composable
-fun DayTag(p: Pack, today: Int, soonDays: Int) {
+fun DayTag(p: Pack, today: Int, soonDays: Int, always: Boolean = false) {
     val e = p.expires ?: return
     val n = e - today
     when {
         n < 0 -> Tag("past ${Days.show(e, today)}", Tone.BAD)
         n <= soonDays -> Tag(if (n == 0) "last day" else if (n == 1) "1 day left" else "$n days left", Tone.SOON)
         n <= 14 -> Tag("$n days left")
+        always -> Text(Days.show(e, today), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A part of the kitchen list that folds: a type of food, a stretch of time, or a place. */
+class Group(val key: String, val title: String, val rows: List<FoodRow>)
+
+/** How soon something runs out, in words. A food with packages in two of these is listed under both. */
+private enum class When(val label: String, val upTo: Int) {
+    PAST("Past its date", -1), NOW("Today and tomorrow", 1), WEEK("This week", 7), TWO("In 1 to 2 weeks", 14), MONTH("Within a month", 31), QUARTER("In 1 to 3 months", 92), YEAR("Within a year", 366), LATER("Later", Int.MAX_VALUE), NONE("No date", 0);
+
+    companion object {
+        fun of(p: Pack, today: Int): When = p.expires?.let { e -> entries.first { it != NONE && e - today <= it.upTo } } ?: NONE
+    }
+}
+
+fun groups(rows: List<FoodRow>, by: Sorted, k: Kitchen, today: Int): List<Group> {
+    fun split(key: (Pack) -> String): Map<String, List<FoodRow>> {
+        val out = LinkedHashMap<String, MutableList<FoodRow>>()
+        for (r in rows) for ((g, l) in r.packs.groupBy(key)) out.getOrPut(g) { ArrayList() }.add(if (l.size == r.packs.size) r else FoodRow(r.key, r.name, r.category, l))
+        return out
+    }
+    return when (by) {
+        Sorted.TYPE -> rows.groupBy { it.category }.toSortedMap(compareBy { if (it == Category.MEALS) -1 else it.ordinal }).map { Group("t-" + it.key.key, it.key.label, it.value) }
+        Sorted.DATE -> split { When.of(it, today).name }.let { m -> When.entries.mapNotNull { w -> m[w.name]?.let { l -> Group("d-" + w.name, w.label, l.sortedWith(compareBy({ it.soonest?.expires ?: Int.MAX_VALUE }, { it.name.lowercase() }))) } } }
+        Sorted.PLACE -> split { it.spot?.takeIf { id -> k.spot(id) != null } ?: it.place.name }.let { m ->
+            Place.entries.flatMap { p -> k.spotsIn(p).map { it.id to "${it.name} (${p.label.lowercase()})" } + (p.name to if (k.spotsIn(p).any { it.id in m }) "${p.label}, the rest" else p.label) }.mapNotNull { (id, name) -> m[id]?.let { Group("p-$id", name, it) } }
+        }
     }
 }
 
@@ -68,19 +98,22 @@ fun KitchenTab() {
     var query by rememberSaveable { mutableStateOf("") }
     var find by rememberSaveable { mutableStateOf(false) }
     var place by rememberSaveable { mutableStateOf<Place?>(null) }
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    val spot = chosen?.takeIf { id -> place != null && k.spot(id)?.place == place }
+    val look = store.look
     val all = remember(k.packs, k.foods) { rows(k.packs, store.book) }
     val soonDays = k.settings.soonDays
-    val shown = remember(all, query, place, nav.soon, today, soonDays) {
+    val shown = remember(all, query, place, spot, nav.soon, today, soonDays) {
         val q = Names.fold(query).lowercase().trim()
         all.mapNotNull { r ->
-            val l = r.packs.filter { (place == null || it.place == place) && (!nav.soon || (it.expires != null && it.expires!! - today <= soonDays)) }
+            val l = r.packs.filter { (place == null || it.place == place) && (spot == null || it.spot == spot) && (!nav.soon || (it.expires != null && it.expires!! - today <= soonDays)) }
             if (l.isEmpty() || (q.isNotEmpty() && q !in Names.fold(r.name).lowercase() && l.none { q in Names.fold(it.label).lowercase() })) null else if (l.size == r.packs.size) r else FoodRow(r.key, r.name, r.category, l)
         }
     }
-    val groups = remember(shown, nav.soon) {
-        if (nav.soon) listOf(null to shown.sortedBy { it.soonest?.expires ?: Int.MAX_VALUE }) else shown.groupBy { it.category }.toSortedMap(compareBy { if (it == Category.MEALS) -1 else it.ordinal }).map { it.key to it.value }
-    }
+    // "Use soon" is a short list with the most urgent first; there's nothing to fold in it.
+    val groups = remember(shown, nav.soon, look.sort, k.spots, today) { if (nav.soon) listOf(Group("soon", "", shown.sortedBy { it.soonest?.expires ?: Int.MAX_VALUE })) else groups(shown, look.sort, k, today) }
+    val folds = !nav.soon && query.isBlank()
+    val anyOpen = groups.any { it.key !in look.folded }
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 150.dp)) {
@@ -88,6 +121,7 @@ fun KitchenTab() {
                 Head("Kitchen") {
                     if (k.packs.isNotEmpty()) {
                         SnapButton()
+                        if (folds && groups.size > 1) Act(if (anyOpen) Ic.Fold else Ic.Unfold, if (anyOpen) "Fold all" else "Unfold all") { look.folded = if (anyOpen) look.folded + groups.map { it.key } else look.folded - groups.map { it.key }.toSet() }
                         Act(if (find) Ic.Close else Ic.Search, if (find) "Close search" else "Search") { find = !find; query = "" }
                     }
                 }
@@ -100,17 +134,27 @@ fun KitchenTab() {
             item(key = "banner") { Banners(k) }
             item(key = "chips") {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SortChip()
                     val n = k.packs.count { it.expires != null && it.expires!! - today <= soonDays }
                     FilterChip(nav.soon, { nav.soon = !nav.soon }, { Text(if (n > 0) "Use soon ($n)" else "Use soon") }, leadingIcon = { Icon(Ic.Clock, null, Modifier.size(18.dp)) })
-                    for (p in Place.entries) FilterChip(place == p, { place = if (place == p) null else p }, { Text(p.label) })
+                    for (p in Place.entries) FilterChip(place == p, { place = if (place == p) null else p; chosen = null }, { Text(p.label) })
                 }
             }
+            place?.let { p -> item(key = "strip") { PlaceStrip(k, p, spot) { chosen = it } } }
             if (shown.isEmpty()) item(key = "none") {
                 Empty(if (nav.soon) "Nothing to use up" else "Nothing here", if (nav.soon) "Nothing runs out in the next $soonDays days." else if (query.isNotEmpty()) "Nothing in the kitchen matches \"$query\"." else "Nothing is kept there.")
             }
-            for ((c, l) in groups) {
-                if (c != null) stickyHeader(key = "c-${c.key}") { Section(c.label, Modifier.padding(horizontal = 16.dp), l.size, sticky = true) }
-                items(l, key = { "r-${it.key}" }) { r -> KitchenRow(r, today, soonDays, Modifier.animateItem()) { open = r.key } }
+            for (g in groups) {
+                val open = !folds || g.key !in look.folded
+                if (g.title.isNotEmpty()) stickyHeader(key = "c-${g.key}") {
+                    if (folds) Folding(g.title, open, Modifier.padding(start = 10.dp, end = 16.dp), g.rows.size, sticky = true, hint = {
+                        // What's folded away still says when something in it runs out.
+                        val soon = g.rows.count { r -> r.soonest?.expires?.let { it - today <= soonDays } == true }
+                        if (soon > 0 && look.sort != Sorted.DATE) Tag("$soon soon", Tone.SOON)
+                    }) { look.fold(g.key) }
+                    else Section(g.title, Modifier.padding(horizontal = 16.dp), g.rows.size, sticky = true)
+                }
+                if (open) items(g.rows, key = { "r-${g.key}-${it.key}" }) { r -> KitchenRow(r, k, today, soonDays, look.sort, spot != null, Modifier.animateItem()) { nav.pack = null; nav.item = r.key } }
             }
         }
         Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).lift(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -120,25 +164,39 @@ fun KitchenTab() {
             }
         }
     }
-    val key = open
+    val key = nav.item
     if (key != null) {
-        if (k.packs.any { it.food == key }) ItemSheet(key) { open = null } else LaunchedEffect(key) { open = null }
+        if (k.packs.any { it.food == key }) ItemSheet(key) { nav.item = null; nav.pack = null } else LaunchedEffect(key) { nav.item = null }
+    }
+}
+
+/** What the list is grouped by. */
+@Composable
+private fun SortChip() {
+    val look = LocalStore.current.look
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(false, { open = true }, { Text(look.sort.label) }, leadingIcon = { Icon(Ic.Sort, null, Modifier.size(18.dp)) }, trailingIcon = { Icon(Ic.Down, null, Modifier.size(18.dp)) })
+        DropdownMenu(open, { open = false }) {
+            for ((s, text) in listOf(Sorted.TYPE to "By type of food", Sorted.DATE to "By date, soonest first", Sorted.PLACE to "By location")) DropdownMenuItem({ Text(text) }, { open = false; look.sort = s }, leadingIcon = { Icon(if (look.sort == s) Ic.Done else Ic.Circle, null) })
+        }
     }
 }
 
 @Composable
-private fun KitchenRow(r: FoodRow, today: Int, soonDays: Int, modifier: Modifier, onClick: () -> Unit) {
+private fun KitchenRow(r: FoodRow, k: Kitchen, today: Int, soonDays: Int, sort: Sorted, inSpot: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Row(modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 58.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         r.packs.firstNotNullOfOrNull { it.photo }?.let { f -> Picture(java.io.File(LocalStore.current.photos, f).path, Modifier.padding(end = 12.dp).size(42.dp).clipCard(), 160) }
         Column(Modifier.weight(1f)) {
             Text(r.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val labels = r.packs.map { it.label }.distinct().filter { !it.equals(r.name, true) }
-            val more = listOf(leftText(r.packs), labels.take(2).joinToString(", ") + if (labels.size > 2) " +${labels.size - 2}" else "").filter { it.isNotEmpty() }.joinToString(" · ")
+            val spots = if (sort == Sorted.PLACE || inSpot) emptyList() else r.packs.mapNotNull { k.spot(it.spot)?.name }.distinct()
+            val more = listOf(leftText(r.packs), labels.take(2).joinToString(", ") + (if (labels.size > 2) " +${labels.size - 2}" else ""), spots.joinToString(", ")).filter { it.isNotEmpty() }.joinToString(" · ")
             if (more.isNotEmpty()) Text(more, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(10.dp))
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            r.soonest?.let { DayTag(it, today, soonDays) }
+            r.soonest?.let { DayTag(it, today, soonDays, sort == Sorted.DATE) }
             if (!r.packs[0].meal && r.packs.any { it.left < 0.97 }) Gauge(r.packs.sumOf { it.left } / r.packs.size)
         }
     }
@@ -154,6 +212,7 @@ private fun Start() {
             Triple(Ic.Scan, "Scan everything", "Go shelf by shelf with the camera on the barcodes.") to { nav.go(Page.Scan()) },
             Triple(Ic.List, "Tick off the basics", "Spices, baking, condiments: a checklist of what most kitchens have.") to { nav.go(Page.Staples()) },
             Triple(Ic.File, "Use a setup file", "Made for you from a video of your shelves.") to { nav.go(Page.SetupHelp()) },
+            Triple(Ic.Receipt, "Use a receipt", "A photo of one, or an order from the Walmart or Sam's Club app.") to { nav.go(Page.FromReceipt()) },
             Triple(Ic.Add, "Add by hand", "For produce, meat, and anything without a barcode.") to { nav.go(Page.AddItem()) },
             Triple(Ic.History, "Restore a backup", "From another phone, or after a reinstall.") to { nav.go(Page.BackupSettings()) },
         )

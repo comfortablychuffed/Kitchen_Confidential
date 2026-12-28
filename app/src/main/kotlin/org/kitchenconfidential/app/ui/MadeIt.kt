@@ -13,7 +13,7 @@ import org.kitchenconfidential.core.*
 
 /** One line of "Made it": this food, this much, unless it's switched off. */
 @Stable
-private class Used(food: String, val asked: String, start: Amt?, val each: Amt?, val base: Double) {
+private class Used(food: String, val asked: String, start: Amt?, val each: Amt?, val base: Double, /** The number of the ingredient it's for. */ val ing: Int = -1) {
     var food by mutableStateOf(food)
     val first = start
     val amt = AmountText(start)
@@ -24,24 +24,26 @@ private class Used(food: String, val asked: String, start: Amt?, val each: Amt?,
 
 /**
  * Made it: every amount that's about to leave the kitchen, to change first. Doubled it, used
- * turkey, left out the onion: that's all fixed here.
+ * turkey, left out the onion: that's all fixed here. `onDone` gets the leftovers that want a label.
  */
 @Composable
-fun MadeIt(id: String, r: Recipe, startTimes: Double, choices: Map<Int, Choice>, onClose: () -> Unit) {
+fun MadeIt(id: String, r: Recipe, plan: Plan, onClose: () -> Unit, onDone: (labels: List<String>) -> Unit) {
     val store = LocalStore.current
     val k by store.kitchen.collectAsStateWithLifecycle()
-    var times by remember { mutableDoubleStateOf(startTimes) }
+    var times by remember { mutableDoubleStateOf(plan.times) }
     var left by remember { mutableIntStateOf(0) }
+    var where by remember { mutableStateOf(Place.FRIDGE) }
+    var boxes by remember { mutableIntStateOf(1) }
     var picking by remember { mutableStateOf<Used?>(null) }
     var adding by remember { mutableStateOf(false) }
     val matcher = remember { store.matcher(k) }
     val lines = remember {
         mutableStateListOf<Used>().also { l ->
             r.ings.forEachIndexed { i, ing ->
-                val c = matcher.check(Need.of(ing, store.book), startTimes)
-                val ch = choices[i]
+                val c = matcher.check(Need.of(ing, store.book), plan.times)
+                val ch = plan.choices[i]
                 if (ch?.skip == true) return@forEachIndexed
-                for (t in if (ch != null) matcher.take(c, startTimes, ch.swap) else matcher.take(c, startTimes)) l.add(Used(t.food, ing.name, t.amt, t.each, startTimes))
+                for (t in if (ch != null) matcher.take(c, plan.times, ch.swap) else matcher.take(c, plan.times)) l.add(Used(t.food, ing.name, t.amt, t.each, plan.times, i))
             }
         }
     }
@@ -50,13 +52,24 @@ fun MadeIt(id: String, r: Recipe, startTimes: Double, choices: Map<Int, Choice>,
         times = to
     }
 
+    /** What's in the dish, as it was made: for the leftovers and their label. */
+    fun madeWith(): List<String> = r.ings.indices.flatMap { i ->
+        val l = lines.filter { it.ing == i }
+        when {
+            plan.choices[i]?.skip == true -> emptyList()
+            l.isEmpty() -> listOf(r.ings[i].name.lowercase())
+            // Unticked although it had an amount: it was left out.
+            else -> l.filter { it.on || it.first == null }.mapNotNull { store.book[it.food]?.name?.lowercase() }
+        }
+    }.plus(lines.filter { it.ing < 0 && it.on }.mapNotNull { store.book[it.food]?.name?.lowercase() }).filter { it != "water" }.distinct()
+
     Full(onClose) {
         Column(Modifier.fillMaxSize()) {
             Head("Made it", onClose)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 Text(r.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Section("How much you made")
-                Pick(listOf(0.5, 1.0, 1.5, 2.0, 3.0), times, { Num.show(it) + "×" }) { scale(it) }
+                if (r.servings == null) Section("How much you made") else Spacer(Modifier.height(10.dp))
+                Servings(r.servings, times, "Servings made") { scale(it) }
                 Section("Taken out of the kitchen")
                 if (lines.isEmpty()) Note("Nothing in this recipe is on your kitchen list.")
                 for (l in lines) UsedRow(l, k, store) { picking = l }
@@ -65,9 +78,20 @@ fun MadeIt(id: String, r: Recipe, startTimes: Double, choices: Map<Int, Choice>,
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Servings left", style = MaterialTheme.typography.titleMedium)
-                        Text("They go in the fridge as a finished meal, good for ${Actions.LEFTOVER_DAYS} days.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (where == Place.FREEZER) "They're kept as a finished meal, best within 3 months." else "They go in the fridge as a finished meal, good for ${Actions.LEFTOVER_DAYS} days.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Stepper(left, range = 0..40) { left = it }
+                    Stepper(left, range = 0..40) { left = it; boxes = boxes.coerceIn(1, it.coerceAtLeast(1)) }
+                }
+                if (left > 0) {
+                    Pick(listOf(Place.FRIDGE, Place.FREEZER), where, { it.label }) { where = it }
+                    if (left > 1) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Containers", style = MaterialTheme.typography.titleMedium)
+                            Text("Each is kept and labeled by itself", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Stepper(boxes, range = 1..left) { boxes = it }
+                    }
+                    Toggle("Make a label to print", store.look.label, "With a QR code this app scans later: what it is, when it was made, and what's in it") { store.look.label = it }
                 }
                 Spacer(Modifier.height(24.dp))
             }
@@ -76,14 +100,18 @@ fun MadeIt(id: String, r: Recipe, startTimes: Double, choices: Map<Int, Choice>,
                 Wide(if (lines.none { it.on }) "Done" else "Take it out of the kitchen", enabled = !bad) {
                     val uses = lines.filter { it.on }.mapNotNull { l -> l.amt.amt?.let { Use(l.food, it, l.each.takeIf { _ -> l.amt.u == l.first?.u }) } }
                     var said = ""
+                    val had = store.kitchen.value.packs.map { it.id }.toSet()
                     store.act(null) { x ->
                         val (after, changes) = cook(x, id, uses)
                         val out = changes.filter { it.text == "used up" }.map { store.book[it.food]?.name?.lowercase() ?: it.label }.distinct()
                         said = "Took out ${uses.size} ${if (uses.size == 1) "thing" else "things"}" + if (out.isEmpty()) "" else ". Used up: ${out.take(3).joinToString(", ")}" + if (out.size > 3) " and ${out.size - 3} more" else ""
-                        if (left > 0) leftovers(after, r.title, left.toDouble(), id) else after
+                        if (left > 0) leftovers(after, r.title, left.toDouble(), id, where, boxes, madeWith()) else after
                     }
                     store.tell(said)
-                    onClose()
+                    // The next time starts from the recipe as it is.
+                    plan.times = 1.0
+                    plan.choices.clear()
+                    onDone(if (left > 0 && store.look.label) store.kitchen.value.packs.filter { it.meal && it.id !in had }.map { it.id } else emptyList())
                 }
             }
         }

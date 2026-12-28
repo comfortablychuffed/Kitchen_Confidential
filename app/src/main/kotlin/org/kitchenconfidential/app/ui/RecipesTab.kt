@@ -34,15 +34,16 @@ fun RecipesTab() {
     var query by rememberSaveable { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
     val today = store.today()
+    val soonFirst = store.look.soonFirst
 
     // Worked out away from the screen; the last answer stays up until the next one is ready.
-    val lists by produceState<Map<Show, List<Standing>>?>(null, cards, k.packs, k.foods, k.favorites, k.hidden, k.mySwaps, k.swapsOff, k.avoid, k.settings, meal, nav.use, favorites, quick, query, today) {
+    val lists by produceState<Map<Show, List<Standing>>?>(null, cards, k.packs, k.foods, k.favorites, k.hidden, k.mySwaps, k.swapsOff, k.avoid, k.settings, meal, nav.use, favorites, quick, query, today, soonFirst) {
         val c = cards ?: return@produceState
         if (query.isNotEmpty()) delay(180)
         val use = nav.use
         value = withContext(Dispatchers.Default) {
             val t0 = System.currentTimeMillis()
-            store.matcher(k).lists(c, meal, use, k.favorites, favorites, k.hidden, query, if (quick) 30 else null).also {
+            store.matcher(k).lists(c, meal, use, k.favorites, favorites, k.hidden, query, if (quick) 30 else null, soonFirst = soonFirst).also {
                 val ms = System.currentTimeMillis() - t0
                 if (ms > 1500) Logs.add("slow", "Checking ${c.size} recipes against ${k.packs.size} items took $ms ms")
             }
@@ -92,8 +93,8 @@ fun RecipesTab() {
         }
     }
     // Kept here: the sheet is gone by the time the file is picked.
-    val open = rememberFilePicker { nav.incoming(store, it) }
-    if (adding) AddSheet({ open("*/*") }) { adding = false }
+    val open = rememberFilesPicker { nav.incoming(store, it) }
+    if (adding) AddSheet({ open(listOf("*/*")) }) { adding = false }
 }
 
 @Composable
@@ -118,6 +119,7 @@ private fun Filters(k: Kitchen, store: Store, meal: Meal?, onMeal: (Meal?) -> Un
                 for (p in soon.take(12)) store.book[p.food]?.let { f -> DropdownMenuItem({ Text("${f.name} (${Days.near(p.expires!!, store.today())})") }, { uses = false; nav.use = f.key }) }
             }
         }
+        FilterChip(store.look.soonFirst, { store.look.soonFirst = !store.look.soonFirst }, { Text("Expiring first") }, leadingIcon = { Icon(Ic.Clock, null, Modifier.size(18.dp)) })
         FilterChip(favorites, { onFavorites(!favorites) }, { Text("Favorites") }, leadingIcon = { Icon(if (favorites) Ic.HeartFull else Ic.Heart, null, Modifier.size(18.dp)) })
         FilterChip(quick, { onQuick(!quick) }, { Text("30 minutes") })
     }
@@ -174,7 +176,8 @@ private fun AddSheet(onFile: () -> Unit, onClose: () -> Unit) {
             Text("Add a recipe", style = MaterialTheme.typography.headlineSmall)
             Item("Search recipes online", "Or browse Budget Bytes, RecipeTin Eats and Skinnytaste here and tap Save", Ic.Web, onClick = { onClose(); nav.go(Page.Online()) })
             Item("Type, paste or photograph one", "A cookbook page, a card, a message", Ic.Edit, onClick = { onClose(); nav.go(Page.Write()) })
-            Item("Open a recipe file", "One someone shared (.cook), or a backup", Ic.File, onClick = { onClose(); onFile() })
+            Item("Open recipe files", "Shared ones or your own (.cook), as many as you like at once", Ic.File, onClick = { onClose(); onFile() })
+            Item("Have an AI app make the file", "From a link, a photo or a message, with a prompt to copy", Ic.Robot, onClick = { onClose(); nav.go(Page.AiPrompts(recipe = true)) })
             Item("Scan a recipe's QR code", "From another phone with this app", Ic.Qr, onClick = { onClose(); nav.go(Page.Scan()) })
             Note("From a browser, use Share and pick Kitchen Confidential.")
         }

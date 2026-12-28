@@ -3,7 +3,7 @@
 
     <!-- Recipe pages and downloads, and barcodes that aren't on the phone's own list. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Scanning barcodes, and photos for items, recipes and the weekly review. -->
+    <!-- Scanning barcodes, and photos of items, shelves, receipts and recipes. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- The daily summary, set again after the phone restarts. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -32,11 +32,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Share a recipe page, a recipe file, a setup file or a backup to the app. -->
+            <!-- Share a recipe page, a recipe file, a food list, a receipt (pictures or a PDF) or a backup to the app. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/*" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/json" />
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/octet-stream" />

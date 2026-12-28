@@ -2,6 +2,8 @@
 package org.kitchenconfidential.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -124,6 +126,7 @@ fun AddPage(name: String, food: Food?, onBack: () -> Unit) {
 @Composable
 private fun AddFind(onBack: () -> Unit, onPick: (String, Food?) -> Unit) {
     val store = LocalStore.current
+    val nav = LocalNav.current
     var q by remember { mutableStateOf("") }
     val found = remember(q) { if (q.isBlank()) emptyList() else store.book.search(q, 30) }
     val k by store.kitchen.collectAsStateWithLifecycle()
@@ -132,6 +135,12 @@ private fun AddFind(onBack: () -> Unit, onPick: (String, Food?) -> Unit) {
     Column(Modifier.fillMaxSize().imePadding()) {
         Head("Add by hand", onBack)
         Find(q, "What is it?", Modifier.padding(horizontal = 16.dp), ready = true, onDone = { if (q.isNotBlank()) onPick(Names.title(q), store.book.product(q)) }) { q = it }
+        if (q.isBlank()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Several things at once, or something that isn't a product.
+            AssistChip({ nav.swap(Page.FromReceipt()) }, { Text("From a receipt") }, leadingIcon = { Icon(Ic.Receipt, null, Modifier.size(18.dp)) })
+            AssistChip({ nav.swap(Page.Leftovers()) }, { Text("Leftovers") }, leadingIcon = { Icon(Ic.Pan, null, Modifier.size(18.dp)) })
+            AssistChip({ nav.swap(Page.Staples()) }, { Text("The basics") }, leadingIcon = { Icon(Ic.List, null, Modifier.size(18.dp)) })
+        }
         androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             // What was typed comes first, unless it's exactly one of the foods below.
             if (q.isNotBlank() && found.none { it.name.equals(q.trim(), true) }) item { Item("\"${Names.title(q)}\"", store.book.product(q)?.let { "Counts as ${it.name.lowercase()}" } ?: "You'll be asked what it counts as", Ic.Add, onClick = { onPick(Names.title(q), store.book.product(q)) }) }
@@ -160,6 +169,7 @@ fun EditPage(id: String, onBack: () -> Unit) {
     var shop by remember { mutableStateOf(start.store ?: "") }
     var note by remember { mutableStateOf(start.note) }
     var photo by remember { mutableStateOf(start.photo) }
+    var made by remember { mutableStateOf(start.made.joinToString(", ")) }
     var picking by remember { mutableStateOf(false) }
     val day = if (date.isBlank()) null else Days.parse(date, today)
     // The amount left follows the size when its unit is changed.
@@ -171,6 +181,7 @@ fun EditPage(id: String, onBack: () -> Unit) {
                 val p = start.copy(
                     label = name.trim().ifEmpty { start.label }, food = food?.key ?: start.food, size = s!!, amt = Amt(l!!.n, s.u), place = place, expires = day, guessed = start.guessed && day == start.expires,
                     price = price.replace("$", "").trim().toDoubleOrNull(), store = shop.trim().ifEmpty { null }, note = note.trim(), photo = photo, check = false,
+                    spot = start.spot.takeIf { place == start.place }, made = made.split(',').map { it.trim() }.filter { it.isNotEmpty() },
                 )
                 val learned = p.barcode?.let { b -> k.learned + (b to Learned(p.label, p.food, p.size, p.place)) } ?: k.learned
                 // A price typed in later belongs to the day it was bought.
@@ -193,6 +204,7 @@ fun EditPage(id: String, onBack: () -> Unit) {
             Field(shop, "Store", Modifier.weight(1.4f)) { shop = it }
         }
         PhotoRow(photo) { photo = it }
+        if (start.meal) Field(made, "Made with", hint = "beef, carrots, onion") { made = it }
         Field(note, "Note") { note = it }
         if (start.barcode != null) Note("Barcode ${start.barcode}")
     }

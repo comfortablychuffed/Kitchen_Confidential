@@ -108,7 +108,8 @@ fun ScanPage(onBack: () -> Unit) {
         if (text == last.first && t - last.second < 2500) { last = text to t; return }
         last = text to t
         if (format == BarcodeReader.Format.QR_CODE) {
-            if (Regex("@[^@{]*\\{").containsMatchIn(text) || text.startsWith("https://")) { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); nav.back(); nav.incoming(text) }
+            // A leftovers label, a recipe, or the address of one.
+            if (Label.looks(text) || Cook.looks(text) || text.startsWith("https://")) { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); nav.back(); nav.incoming(store, text) }
             return
         }
         val b = Barcode.of(text, format == BarcodeReader.Format.UPC_E) ?: return
@@ -149,7 +150,7 @@ fun ScanPage(onBack: () -> Unit) {
                 Text("The camera isn't allowed yet", color = Color.White)
                 TextButton({ ask.launch(Manifest.permission.CAMERA) }) { Text("Allow it", color = Color.White) }
             }
-            if (s == null) Text(looking?.let { "Looking up $it…" } ?: "Point at a barcode", Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)).padding(12.dp), color = Color.White, style = MaterialTheme.typography.titleMedium)
+            if (s == null) Text(looking?.let { "Looking up $it…" } ?: "Point at a barcode, or the code on a label", Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)).padding(12.dp), color = Color.White, style = MaterialTheme.typography.titleMedium)
         }
         if (s != null) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {

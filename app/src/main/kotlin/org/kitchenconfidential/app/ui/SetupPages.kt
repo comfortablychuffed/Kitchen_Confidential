@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.kitchenconfidential.app.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.os.Build
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,92 +60,137 @@ fun StaplesPage(onBack: () -> Unit) {
 
 private val order = listOf(Category.SPICES, Category.BAKING, Category.OILS, Category.SAUCES, Category.DAIRY, Category.PRODUCE, Category.GRAINS, Category.CANNED, Category.MEAT, Category.SEAFOOD, Category.BAKERY, Category.FROZEN, Category.NUTS, Category.SNACKS, Category.DRINKS)
 
-private val ask = """
-Make a setup file for my kitchen app from this. List every food you can see, one line each, as a CSV file with these columns:
-
-name,counts_as,size,count,left,place,expires,opened,note
-
-- name: what the package says, with the brand
-- counts_as: the plain food a recipe would call it, like "chicken broth" or "black beans"
-- size: of one full package, like "15 oz", "1 gal", "12 count"
-- count: how many of the same
-- left: how full it is, like "half" or "80%". Leave it empty when it's full or sealed.
-- place: pantry, fridge or freezer
-- expires: a date you can read, like 2027-03-14. Leave it empty if you can't read one. Don't guess.
-- opened: yes, or empty
-- note: "unsure" and why, when you're not certain what something is
-
-Food only, no household things. Leave a size empty rather than guess it. Give me the file to download.
-""".trim()
-
-/** How to get a setup file made, and opening it. The same text is in docs/setup-file.md. */
+/** How to get a food list made by an AI app, and opening it. */
 @Composable
 fun SetupHelpPage(onBack: () -> Unit) {
     val store = LocalStore.current
     val nav = LocalNav.current
-    val app = LocalContext.current
-    val open = rememberFilePicker { nav.incoming(store, it) }
-    Sheet("Setup file", onBack, bottom = { Wide("Open the file", icon = Ic.File) { open("*/*") } }) {
+    val open = rememberFilesPicker { nav.incoming(store, it) }
+    Sheet("Setup file", onBack, bottom = { Wide("Open the file", icon = Ic.File) { open(listOf("*/*")) } }) {
         Note("A list of your kitchen that's made for you, then looked over here before anything is added.")
-        val steps = listOf(
-            "Film your shelves" to "Go slowly, one shelf at a time, labels facing the camera. The fridge, freezer and spice drawer too. Photos work as well.",
-            "Send it to Claude" to "Attach the video or photos in a chat, with the text below.",
-            "Open the file it gives you" to "Save it on this phone and open it here, or share it to this app.",
-        )
-        steps.forEachIndexed { i, (title, text) ->
-            Row(Modifier.padding(vertical = 8.dp)) {
-                Text("${i + 1}", Modifier.width(30.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                Column { Text(title, style = MaterialTheme.typography.titleMedium); Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
-        }
-        Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Quiet("Copy the text", icon = Ic.Paste) { app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Setup file", ask)); if (Build.VERSION.SDK_INT < 33) store.say("Copied") }
-            Quiet("Share it", icon = Ic.Share) { Files.shareText(app, ask, "Setup file for Kitchen Confidential") }
-        }
-        Ticket { Text(ask, style = MaterialTheme.typography.bodySmall) }
+        StepLine(1, "Film your shelves", "Go slowly, one shelf at a time, labels facing the camera. The fridge, freezer and spice drawer too. Photos work as well.")
+        StepLine(2, "Send it to Claude or another AI app", "Attach the video or photos in a chat, with this text. Not every AI app can watch a video; photos work in all of them.")
+        PromptText(Prompts.food, "Food list for Kitchen Confidential")
+        StepLine(3, "Open the file it gives you", "Save it on this phone and open it here, or share it to this app.")
     }
 }
 
-/** A setup file, looked over before it goes in: wrong names and amounts are fixed here. */
+/**
+ * A setup file or a receipt, looked over before it goes in: wrong names and amounts are fixed
+ * here, what isn't food stays out, and nothing is in the kitchen until "Add" is tapped.
+ */
 @Composable
-fun SetupFilePage(start: List<SetupRow>, onBack: () -> Unit) {
+fun SetupFilePage(start: List<SetupRow>, receipt: Receipt?, lines: List<String>, onBack: () -> Unit) {
     val store = LocalStore.current
+    val app = LocalContext.current
+    val today = store.today()
     val rows = remember { mutableStateListOf<SetupRow>().also { it.addAll(start) } }
+    /** Unticked by the person. What has a reason to stay out (SetupRow.out) isn't in here. */
     val off = remember { mutableStateListOf<Int>() }
     var edit by remember { mutableStateOf<Int?>(null) }
     var naming by remember { mutableStateOf<Int?>(null) }
-    val unknown = rows.indices.count { rows[it].food == null && it !in off }
-    val take = rows.indices.filter { rows[it].food != null && it !in off }
-    Column(Modifier.fillMaxSize()) {
-        Head("Setup file", onBack)
-        Note("${rows.size} items. Tap one to fix it, untick what's wrong." + if (unknown > 0) " $unknown need a name for what they count as." else "", Modifier.padding(horizontal = 16.dp))
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
-            // The ones that need something come first.
-            items(rows.indices.sortedBy { if (rows[it].food == null) 0 else 1 }, key = { it }) { i ->
-                val r = rows[i]
-                val on = i !in off
-                Row(Modifier.fillMaxWidth().clickable { if (r.food == null) naming = i else edit = i }.heightIn(min = 60.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(on && r.food != null, { if (r.food == null) naming = i else if (on) off.add(i) else off.remove(i) })
-                    Column(Modifier.weight(1f).padding(start = 6.dp)) {
-                        Text(r.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            listOfNotNull(r.food?.name?.takeIf { !it.equals(r.name, true) }, (if (r.count > 1) "${r.count} × " else "") + r.size.show().ifEmpty { "1" }, if (r.left < 0.97) part(r.left) + " left" else null, r.place.label, r.expires?.let { Days.show(it, store.today()) }).joinToString(" · "),
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2,
-                        )
-                    }
-                    if (r.food == null) Tag("Counts as?", Tone.SOON)
+    var more by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var raw by remember { mutableStateOf(false) }
+    var shop by rememberSaveable { mutableStateOf(receipt?.let { it.store ?: store.kitchen.value.settings.store }.orEmpty()) }
+    var bought by rememberSaveable { mutableStateOf(receipt?.day?.let { typed(Days.date(it)) }.orEmpty()) }
+    var place by rememberSaveable { mutableStateOf(true) }
+    val day = Days.parse(bought, today)?.takeIf { it <= today }
+    val seen = remember { receipt?.let { store.kitchen.value.seen[Receipts.mark(it)] } }
+    // Things that are here already can still learn where they're kept.
+    val placeable = remember { start.filter { it.out == Setup.HERE && it.spot != null }.let { l -> if (l.isEmpty()) 0 else Setup.place(store.kitchen.value, l, store.actions()).second } }
+
+    val asked = rows.indices.filter { rows[it].out == null && rows[it].food == null }
+    val going = rows.indices.filter { rows[it].out == null && rows[it].food != null }
+    val out = rows.indices.filter { rows[it].out != null }
+    val take = going.filter { it !in off }
+
+    fun add() {
+        val l = take.map { rows[it].copy(day = if (receipt != null) day else rows[it].day, store = if (receipt != null) shop.trim().ifEmpty { null } else rows[it].store) }
+        val left = rows.indices.filter { it !in take }.map { rows[it].copy(store = shop.trim().ifEmpty { null }) }
+        val moved = placeable > 0 && place
+        store.act(if (l.isEmpty()) "Set where $placeable things are kept" else "Added ${l.size} ${if (l.size == 1) "item" else "items"}") { k ->
+            var x = Setup.add(k, l, this)
+            if (moved) x = Setup.place(x, start.filter { it.out == Setup.HERE }, this).first
+            if (receipt != null) {
+                x = Receipts.remember(x, l, left)
+                // Marked for three months, to notice when the same one comes again.
+                x = x.copy(seen = x.seen.filterValues { it > today - 90 } + (Receipts.mark(receipt) to today))
+                shop.trim().takeIf { it.isNotEmpty() && it !in x.settings.stores }?.let { s -> x = x.copy(settings = x.settings.copy(stores = x.settings.stores + s)) }
+            }
+            x
+        }
+        onBack()
+    }
+
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Head(if (receipt == null) "Setup file" else "Receipt", onBack) {
+            if (lines.isNotEmpty()) Box {
+                Act(Ic.Menu, "More") { menu = true }
+                DropdownMenu(menu, { menu = false }) { DropdownMenuItem({ Text("Show the text that was read") }, { menu = false; raw = true }, leadingIcon = { Icon(Ic.List, null) }) }
+            }
+        }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
+            if (receipt != null) item(key = "about") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Field(shop, "Store", Modifier.weight(1f)) { shop = it }
+                    Field(bought, "Bought", Modifier.weight(1f), hint = "12/24", error = if (bought.isNotBlank() && day == null) "Try 12/24" else null) { bought = it }
+                }
+            }
+            if (seen != null) item(key = "seen") {
+                Ticket(Modifier.padding(vertical = 8.dp)) {
+                    Text("Added before", style = MaterialTheme.typography.titleMedium)
+                    Text("This receipt was added ${Days.near(seen, today)}. Adding it again puts everything in the kitchen twice.", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            item(key = "how") { Note((if (rows.size == 1) "1 item. " else "${rows.size} items. ") + "Tap one to fix it, untick what shouldn't go in.") }
+            if (placeable > 0) item(key = "place") { Toggle("Set where things are kept", place, "$placeable of the things already in the kitchen get their spot from this file") { place = it } }
+            if (asked.isNotEmpty()) {
+                item(key = "s-asked") { Section("Say what these are", count = asked.size) }
+                item(key = "n-asked") { Note("Left alone, they stay out." + if (receipt != null) " What you choose is remembered for this store." else "") }
+                items(asked, key = { "r$it" }) { i -> LookRow(rows[i], false, today, { naming = i }) { naming = i } }
+            }
+            if (going.isNotEmpty()) {
+                item(key = "s-going") { Section("Going in", count = take.size) { TextButton({ if (off.isEmpty()) off.addAll(going) else off.clear() }) { Text(if (off.isEmpty()) "Untick all" else "Tick all") } } }
+                items(going, key = { "r$it" }) { i -> LookRow(rows[i], i !in off, today, { edit = i }) { if (it) off.remove(i) else off.add(i) } }
+            }
+            if (out.isNotEmpty()) {
+                item(key = "s-out") { Folding("Left out", more, count = out.size, hint = { Text(out.mapNotNull { rows[it].out?.lowercase() }.distinct().take(2).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }) { more = !more } }
+                if (more) items(out, key = { "r$it" }) { i ->
+                    fun back() { if (rows[i].food == null) naming = i else rows[i] = rows[i].copy(out = null) }
+                    LookRow(rows[i], false, today, { back() }) { back() }
                 }
             }
         }
-        Bottom {
-            Wide("Add ${take.size} to the kitchen", enabled = take.isNotEmpty()) {
-                store.act("Added ${take.size} items") { Setup.add(it, take.map { i -> rows[i] }, this) }
-                onBack()
-            }
+        Bottom { Wide(if (take.isEmpty() && placeable > 0 && place) "Set the locations" else "Add ${take.size} to the kitchen", enabled = (take.isNotEmpty() || (placeable > 0 && place)) && (bought.isBlank() || day != null)) { add() } }
+    }
+    naming?.let { i -> FoodPicker("Counts as", start = rows[i].name, note = rows[i].printed?.let { "The receipt says \"$it\"" }, onClose = { naming = null }) { f -> rows[i] = rows[i].let { r -> r.copy(food = f, out = null, place = if (r.food == null) f.place else r.place, size = if (r.size == Amt(1.0, U.EACH)) f.pack ?: r.size else r.size) }; off.remove(i); naming = null } }
+    edit?.let { i -> SetupEdit(rows[i], { edit = null }) { rows[i] = it; edit = null } }
+    if (raw) Full({ raw = false }) {
+        Sheet("What was read", { raw = false }, actions = { Act(Ic.Share, "Send it") { Files.shareFile(app, "receipt-text.txt", lines.joinToString("\n")) } }) {
+            Note("If something was read wrong, sending this text along helps to find out why.")
+            Text(lines.joinToString("\n"), style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace))
         }
     }
-    naming?.let { i -> FoodPicker("Counts as", start = rows[i].name, onClose = { naming = null }) { f -> rows[i] = rows[i].copy(food = f); naming = null } }
-    edit?.let { i -> SetupEdit(rows[i], { edit = null }) { rows[i] = it; edit = null } }
+}
+
+/** One line of a file or a receipt: what it is, how much, and how the receipt had it. */
+@Composable
+private fun LookRow(r: SetupRow, on: Boolean, today: Int, onTap: () -> Unit, onTick: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onTap).heightIn(min = 60.dp).padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(on, onTick)
+        Column(Modifier.weight(1f).padding(start = 6.dp)) {
+            Text(r.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (on || r.food == null && r.out == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                listOfNotNull(r.food?.name?.takeIf { !it.equals(r.name, true) }, (if (r.count > 1) "${r.count} × " else "") + r.size.show().ifEmpty { "1" }, if (r.left < 0.97) part(r.left) + " left" else null, r.spot ?: r.place.label, r.expires?.let { Days.show(it, today) }, r.price?.let { money(it) }).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2,
+            )
+            // A squeezed name from a register, to check against the paper.
+            val as_ = r.printed?.takeIf { p -> p.none { it.isLowerCase() } }
+            if (as_ != null || r.note.isNotEmpty()) Text(listOfNotNull(as_, r.note.ifEmpty { null }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        if (r.out != null) Tag(r.out!!) else if (r.food == null) Tag("Counts as?", Tone.SOON)
+    }
 }
 
 @Composable
@@ -162,11 +205,13 @@ private fun SetupEdit(r: SetupRow, onClose: () -> Unit, onDone: (SetupRow) -> Un
     var place by remember { mutableStateOf(r.place) }
     var date by remember { mutableStateOf(r.expires?.let { typed(Days.date(it)) } ?: "") }
     var picking by remember { mutableStateOf(false) }
+    var price by remember { mutableStateOf(r.price?.let { "%.2f".format(java.util.Locale.US, it) } ?: "") }
     val steps = listOf(1.0 to "Full", 0.75 to "¾", 0.5 to "½", 0.25 to "¼", 0.1 to "A little")
     Full(onClose) {
         Sheet("Fix", onClose, bottom = {
-            Wide("Done", enabled = food != null && size.amt != null && (date.isBlank() || Days.parse(date, today) != null)) { onDone(r.copy(name = name, food = food, size = size.amt!!, count = count, left = left, place = place, expires = Days.parse(date, today))) }
+            Wide("Done", enabled = food != null && size.amt != null && (date.isBlank() || Days.parse(date, today) != null)) { onDone(r.copy(name = name, food = food, size = size.amt!!, count = count, left = left, place = place, expires = Days.parse(date, today), price = price.replace("$", "").trim().toDoubleOrNull(), spot = r.spot.takeIf { place == r.place })) }
         }) {
+            r.printed?.let { Note("On the receipt: $it") }
             Field(name, "Name") { name = it }
             Item(food?.let { "Counts as ${it.name.lowercase()}" } ?: "What does it count as?", "How recipes will find it", Ic.Dish, onClick = { picking = true })
             Amount(size, "Size of one")
@@ -174,7 +219,8 @@ private fun SetupEdit(r: SetupRow, onClose: () -> Unit, onDone: (SetupRow) -> Un
             Text("How full")
             Pick(steps, steps.minBy { Math.abs(it.first - left) }, { it.second }) { left = it.first }
             Pick(Place.entries, place, { it.label }) { place = it }
-            DateBox(date, today, store.actions().guess(food, place, left < 0.95)) { date = it }
+            DateBox(date, today, store.actions().guess(food, place, left < 0.95, r.day ?: today)) { date = it }
+            Field(price, "Price of one", hint = "3.99", number = true) { price = it }
         }
     }
     if (picking) FoodPicker("Counts as", start = name, onClose = { picking = false }) { food = it; picking = false }
