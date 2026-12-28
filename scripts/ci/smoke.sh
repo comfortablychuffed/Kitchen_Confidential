@@ -33,7 +33,7 @@ texts() { python3 "$HERE/ui.py" texts "$OUT/ui.xml" | head -${1:-40} | tr '\n' '
 sees() { python3 "$HERE/ui.py" texts "$OUT/ui.xml" | grep -qE "$1"; }
 applog() { adb shell cat /data/data/$PKG/files/log.tsv 2> /dev/null | cut -f2-; }
 # the app may have been left by a "back" too many
-front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -qiE "$PKG|documentsui|picker|camera"; }
+front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -qiE "$PKG|documentsui|picker|camera|resolver|chooser"; }
 # taps the Nth thing on the screen whose text or description fits; waits for it a few seconds
 tap() {
   local hit
@@ -311,7 +311,7 @@ note "Pictures of labels: $(adb shell ls -l '"/sdcard/Pictures/Kitchen Confident
 dump; tap "^Send$" 1 5
 shot 63-send-the-labels
 # To this app itself: what pictures shared from any other app look like when they arrive.
-tap "^Kitchen Confidential$" 1 5
+tap "^Kitchen.Confidential$" 1 5
 shot 63b-shared-pictures
 dump
 note "Pictures shared to the app: $(texts 12)"
@@ -398,6 +398,9 @@ note "From a PDF: $(texts 14)"
 back 2
 tap "^More$" -1 3
 tap "^From a receipt$" 1 3
+# The newest is the first one in the phone's picker.
+adb push "$OUT/receipt.png" /sdcard/Pictures/Screenshot_2.png > /dev/null; adb shell touch /sdcard/Pictures/Screenshot_2.png
+adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1; sleep 2
 tap "^Choose screenshots$" 1 6
 shot 76c-picker
 tap "^Photo taken on|^Screenshot|^Photo" 1 2
@@ -581,8 +584,8 @@ note "Backup: $(adb shell ls -l /data/data/$PKG/files/auto/ 2> /dev/null | tail 
 
 # ---- larger letters, as set in the phone's settings ----------------------------------------------------------
 adb shell cmd uimode night no
-adb shell settings put system font_scale 1.3; sleep 4
-tap "^Kitchen$" -1 3
+adb shell settings put system font_scale 1.3
+adb shell am force-stop $PKG; sleep 1; adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 6
 shot 43-large-kitchen
 tap "^Recipes$" -1 5
 adb shell input tap 400 1300; sleep 4

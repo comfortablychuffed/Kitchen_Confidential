@@ -14,6 +14,7 @@ Everything has a guessed date until you type the real one. Dates can be typed th
 - Tap a heading to fold or unfold it. The button at the top folds everything.
 - **By type** opens a choice: by type of food, by date with the soonest first, or by location.
 - **Use soon** shows only what's about to run out.
+- The magnifying glass searches by name. A location's name, like "spice cabinet", lists what's in it.
 - Tap a food to say how much is left, move it, change its date, or mark it used up or tossed.
 
 ## Locations and their pictures

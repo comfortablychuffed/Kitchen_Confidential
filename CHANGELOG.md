@@ -3,7 +3,7 @@
 ## 0.2.0
 
 - **The kitchen list folds**, one type at a time or all at once, and can be sorted by date or by location.
-- **Locations:** name the spots in the pantry, fridge and freezer, take pictures of them, and tick what's in each. New things go where that food was last kept.
+- **Locations:** name the spots in the pantry, fridge and freezer, take pictures of them, and tick what's in each. New things go where that food was last kept, and searching for a location's name lists what's in it.
 - **Receipts:** add a whole trip from a photo of a paper receipt, screenshots or a PDF of an order (Walmart, Sam's Club and others), a saved page, or pasted text. What isn't food, didn't come, or is in the kitchen already is left out, the grocery list is checked off, and corrections are remembered for that store.
 - **Recipes that use what expires first** come first. Switch it off with "Expiring first".
 - **Servings:** set how many, or type it. Every amount follows, and so does what's taken out of the kitchen.
@@ -18,6 +18,7 @@
 - **Several recipe files** at once, and several recipes in one file.
 - **How to use this app,** under More.
 - After an update the app offers a backup of everything as it was before.
+- Fixed: how much of a stand-in to use. 0.1.0 went by weight alone, which was far off for spices, such as cayenne for hot sauce.
 - The setup file has a new column, `spot`.
 
 ## 0.1.0

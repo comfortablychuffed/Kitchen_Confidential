@@ -104,11 +104,13 @@ fun KitchenTab() {
     val look = store.look
     val all = remember(k.packs, k.foods) { rows(k.packs, store.book) }
     val soonDays = k.settings.soonDays
-    val shown = remember(all, query, place, spot, nav.soon, today, soonDays) {
+    val shown = remember(all, query, place, spot, nav.soon, today, soonDays, k.spots) {
         val q = Names.fold(query).lowercase().trim()
+        // "Spice cabinet" finds what's in it.
+        val named = if (q.length < 3) emptySet() else k.spots.filter { !it.whole && q in Names.fold(it.name).lowercase() }.map { it.id }.toSet()
         all.mapNotNull { r ->
             val l = r.packs.filter { (place == null || it.place == place) && (spot == null || it.spot == spot) && (!nav.soon || (it.expires != null && it.expires!! - today <= soonDays)) }
-            if (l.isEmpty() || (q.isNotEmpty() && q !in Names.fold(r.name).lowercase() && l.none { q in Names.fold(it.label).lowercase() })) null else if (l.size == r.packs.size) r else FoodRow(r.key, r.name, r.category, l)
+            if (l.isEmpty() || (q.isNotEmpty() && q !in Names.fold(r.name).lowercase() && l.none { q in Names.fold(it.label).lowercase() || it.spot in named })) null else if (l.size == r.packs.size) r else FoodRow(r.key, r.name, r.category, l)
         }
     }
     // "Use soon" is a short list with the most urgent first; there's nothing to fold in it.
@@ -155,7 +157,7 @@ fun KitchenTab() {
                     }) { look.fold(g.key) }
                     else Section(g.title, Modifier.padding(horizontal = 16.dp), g.rows.size, sticky = true)
                 }
-                if (open) items(g.rows, key = { "r-${g.key}-${it.key}" }) { r -> KitchenRow(r, k, today, soonDays, look.sort, spot != null, Modifier.animateItem()) { nav.pack = null; nav.item = r.key } }
+                if (open) items(g.rows, key = { "r-${g.key}-${it.key}" }) { r -> KitchenRow(r, k, today, soonDays, look.sort, spot != null, Modifier.animateItem()) { nav.pack = r.packs[0].id; nav.item = r.key } }
             }
         }
         Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).lift(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
