@@ -1,9 +1,10 @@
 # What can stand in for what. Keys are from foods.txt.
 #
-# group|level|foods            any of these for any other, same weight
+# group|level|foods            any of these for any other: the same weight, or cup for cup when the recipe measures in cups and spoons
 # siblings|level|parents       foods with the same parent for each other (chicken thighs for chicken breast)
 # use|food|stand-in|level|note one way only. The stand-in is "food ratio", joined with + when it takes
-#                              more than one. ratio is by weight; with v in front, by volume.
+#                              more than one. ratio is by weight; with v in front, by volume. A number
+#                              after the note is the most grams of the food it still makes sense for.
 # level: close (tastes and cooks much the same) or ok (works, but a different dish)
 #
 # A swap on the avoid list, or switched off in the app, is never offered.
@@ -58,11 +59,13 @@ use|chili-pepper|red-pepper-flake 0.03|ok|1/4 teaspoon flakes for each pepper
 use|chipotle|smoked-paprika 0.07 + hot-sauce 0.1|ok|smoky and hot, less rich
 use|mushroom|dried-mushroom 0.15|ok|soak in hot water 20 minutes first
 group|close|tomato, diced-tomato
-group|ok|avocado, sour-cream, greek-yogurt
+use|avocado|sour-cream 1|ok|as a topping
+use|avocado|greek-yogurt 1|ok|as a topping
+use|sour-cream|avocado 1|ok|as a topping|130
 
 # --- garlic, onion, ginger and herbs: fresh for dried and back
 use|garlic|garlic-powder 0.08|close|1/8 teaspoon powder for each clove
-use|garlic|garlic-salt 0.15|ok|use less salt
+use|garlic|garlic-salt 0.5|ok|1/2 teaspoon for each clove; use less salt
 use|garlic-powder|garlic 12|close|1 clove for each 1/8 teaspoon
 use|onion|onion-flake 0.13|ok|3 tablespoons flakes for 1 onion
 use|onion|onion-powder 0.05|ok|1 tablespoon powder for 1 onion
@@ -70,9 +73,9 @@ use|onion-powder|onion 15|ok|
 use|onion-flake|onion 8|ok|
 use|ginger|ground-ginger 0.12|close|1/4 teaspoon ground for 1 tablespoon fresh
 use|ground-ginger|ginger 8|close|1 tablespoon fresh for 1/4 teaspoon ground
-use|basil|dried-basil v0.33|close|a third as much dried
-use|parsley|dried-parsley v0.33|close|a third as much dried
-use|dill|dried-dill v0.33|close|a third as much dried
+use|basil|dried-basil v0.33|close|a third as much dried|10
+use|parsley|dried-parsley v0.33|close|a third as much dried|20
+use|dill|dried-dill v0.33|close|a third as much dried|10
 use|rosemary|dried-rosemary v0.33|close|a third as much dried
 use|fresh-thyme|thyme v0.33|close|a third as much dried
 use|fresh-sage|sage v0.33|close|a third as much dried
@@ -91,13 +94,36 @@ use|bay-leaf|thyme 1|ok|1/4 teaspoon thyme for each leaf
 # --- spices
 group|close|paprika, smoked-paprika
 group|ok|paprika, chili-powder
-group|close|cayenne, red-pepper-flake
-group|ok|cayenne, hot-sauce, sriracha, chili-powder
+use|cayenne|red-pepper-flake v2|close|milder: twice as much
+use|red-pepper-flake|cayenne v0.5|close|hotter: half as much
+use|cayenne|hot-sauce v8|ok|1 teaspoon for 1/8 teaspoon of cayenne
+use|cayenne|sriracha v8|ok|1 teaspoon for 1/8 teaspoon of cayenne
+use|cayenne|chili-powder v4|ok|milder, with other spices in it
+use|red-pepper-flake|hot-sauce v4|ok|1 teaspoon for 1/4 teaspoon of flakes
+use|red-pepper-flake|sriracha v4|ok|1 teaspoon for 1/4 teaspoon of flakes
+use|red-pepper-flake|chili-powder v2|ok|milder, with other spices in it
+use|hot-sauce|cayenne v0.125|ok|1/8 teaspoon for 1 teaspoon of sauce
+use|hot-sauce|red-pepper-flake v0.25|ok|1/4 teaspoon for 1 teaspoon of sauce
+use|sriracha|cayenne v0.125|ok|1/8 teaspoon for 1 teaspoon of sauce
+use|sriracha|red-pepper-flake v0.25|ok|1/4 teaspoon for 1 teaspoon of sauce
+use|chili-paste|red-pepper-flake v0.25|ok|1/4 teaspoon for 1 teaspoon of paste
+use|chili-powder|cayenne v0.125|ok|much hotter: an eighth as much
 group|ok|cumin, chili-powder, coriander
 group|close|pepper, white-pepper
 group|ok|curry-powder, garam-masala
-group|ok|turmeric, saffron
-group|ok|nutmeg, allspice, cinnamon, pumpkin-pie-spice, clove, cardamom
+use|saffron|turmeric v1|ok|for the color
+group|ok|allspice, cinnamon, pumpkin-pie-spice, cardamom
+use|cinnamon|nutmeg v0.25|ok|strong: a quarter as much
+use|cinnamon|clove v0.25|ok|strong: a quarter as much
+use|allspice|nutmeg v0.5|ok|half as much
+use|allspice|clove v0.5|ok|half as much
+use|cardamom|nutmeg v0.5|ok|half as much
+use|nutmeg|allspice v1|ok|
+use|nutmeg|pumpkin-pie-spice v1|ok|
+use|nutmeg|cinnamon v2|ok|milder: twice as much
+use|clove|allspice v1|ok|
+use|clove|nutmeg v1|ok|
+use|clove|cinnamon v2|ok|milder: twice as much
 use|cinnamon-stick|cinnamon 0.5|close|1/2 teaspoon ground for each stick
 use|cinnamon|cinnamon-stick 2|ok|take it out before serving
 use|pumpkin-pie-spice|cinnamon 0.6 + ground-ginger 0.2 + nutmeg 0.1|close|
@@ -109,9 +135,9 @@ use|ranch-seasoning|dried-parsley 0.3 + garlic-powder 0.3 + onion-powder 0.3|ok|
 use|seasoned-salt|salt 0.7 + paprika 0.1 + garlic-powder 0.1|close|
 use|italian-seasoning|oregano 0.5 + dried-basil 0.5|close|
 use|garlic-salt|salt 0.75 + garlic-powder 0.25|close|
-use|celery-seed|celery 10|ok|
-use|mustard-powder|mustard 3|close|1 tablespoon mustard for 1 teaspoon powder
-use|mustard|mustard-powder 0.33|ok|mix with a little water
+use|celery-seed|celery 20|ok|1 stalk for 1 teaspoon of seeds
+use|mustard-powder|mustard v3|close|1 tablespoon mustard for 1 teaspoon powder
+use|mustard|mustard-powder v0.33|ok|a third as much; mix with a little water
 use|msg|soy-sauce 3|ok|use less salt
 
 # --- dairy and eggs
@@ -140,8 +166,8 @@ group|close|ricotta, cottage-cheese
 group|close|mascarpone, cream-cheese
 group|ok|ricotta, cream-cheese, cottage-cheese
 group|close|butter, margarine, ghee
-use|butter|vegetable-oil 0.8|ok|3/4 cup oil for 1 cup butter
-use|butter|olive-oil 0.8|ok|3/4 cup oil for 1 cup butter
+use|butter|vegetable-oil v0.75|ok|3/4 cup oil for 1 cup butter
+use|butter|olive-oil v0.75|ok|3/4 cup oil for 1 cup butter
 use|butter|coconut-oil 1|ok|
 use|butter|shortening 0.85|ok|
 use|egg|applesauce 1.2|ok|in baking: 1/4 cup for each egg
@@ -176,10 +202,10 @@ group|ok|lentil, black-bean, kidney-bean, chickpea
 group|ok|refried-bean, pinto-bean, black-bean
 group|ok|baked-bean, pinto-bean, white-bean
 group|close|chicken-broth, beef-broth, vegetable-broth
-use|chicken-broth|bouillon 0.025|close|1 teaspoon or cube per cup of water
-use|beef-broth|bouillon 0.025|close|1 teaspoon or cube per cup of water
-use|vegetable-broth|bouillon 0.025|close|1 teaspoon or cube per cup of water
-use|bouillon|chicken-broth 40|ok|and leave out that much water
+use|chicken-broth|bouillon 0.02|close|1 teaspoon or cube per cup of water
+use|beef-broth|bouillon 0.02|close|1 teaspoon or cube per cup of water
+use|vegetable-broth|bouillon 0.02|close|1 teaspoon or cube per cup of water
+use|bouillon|chicken-broth 50|ok|1 cup for each teaspoon or cube; leave out that much water
 group|close|tomato-sauce, crushed-tomato, pasta-sauce
 use|tomato-sauce|tomato-paste 0.35|close|mix with the same amount of water
 use|tomato-sauce|diced-tomato 1|close|blend or cook down
@@ -204,12 +230,12 @@ group|ok|olive, caper, pickle
 group|close|sugar, brown-sugar
 use|brown-sugar|sugar 0.95 + molasses 0.07|close|
 use|powdered-sugar|sugar 1|ok|blend it to a powder with a little cornstarch
-use|sugar|honey 0.85|ok|3/4 cup honey for 1 cup; use a little less liquid
-use|sugar|maple-syrup 0.8|ok|3/4 cup syrup for 1 cup; use a little less liquid
+use|sugar|honey v0.75|ok|3/4 cup honey for 1 cup; use a little less liquid
+use|sugar|maple-syrup v0.75|ok|3/4 cup syrup for 1 cup; use a little less liquid
 group|close|honey, maple-syrup, agave, corn-syrup
 group|ok|molasses, honey, maple-syrup, brown-sugar
-use|cornstarch|flour 2|close|to thicken: twice as much flour
-use|flour|cornstarch 0.5|ok|only to thicken: half as much
+use|cornstarch|flour v2|close|to thicken: twice as much flour
+use|flour|cornstarch v0.5|ok|only to thicken: half as much|35
 use|flour|gluten-free-flour 1|ok|
 use|self-rising-flour|flour 0.95 + baking-powder 0.05|close|1 1/2 teaspoons baking powder per cup, and a pinch of salt
 use|cake-flour|flour 0.87 + cornstarch 0.13|close|

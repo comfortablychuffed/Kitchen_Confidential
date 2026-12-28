@@ -1,5 +1,25 @@
 # Changes
 
+## 0.2.0
+
+- **The kitchen list folds**, one type at a time or all at once, and can be sorted by date or by location.
+- **Locations:** name the spots in the pantry, fridge and freezer, take pictures of them, and tick what's in each. New things go where that food was last kept.
+- **Receipts:** add a whole trip from a photo of a paper receipt, screenshots or a PDF of an order (Walmart, Sam's Club and others), a saved page, or pasted text. What isn't food, didn't come, or is in the kitchen already is left out, the grocery list is checked off, and corrections are remembered for that store.
+- **Recipes that use what expires first** come first. Switch it off with "Expiring first".
+- **Servings:** set how many, or type it. Every amount follows, and so does what's taken out of the kitchen.
+- **Units:** a whole recipe in grams, ounces, cups, spoons or milliliters.
+- **Convert amounts:** cups, spoons, gallons, grams, ounces, pounds and oven temperatures. Between cups and grams it asks what it is.
+- **Cooking step by step:** check off ingredients and steps, with each step's amounts next to it. It remembers how far you are, for more than one recipe at a time.
+- **Notes** on a recipe or on one of its steps.
+- **Tap any ingredient** to see what else would do, also things you'd have to buy. "Went bad" takes it out of the kitchen on the spot.
+- **Labels for leftovers:** a QR code with the name, dates, servings and ingredients, and the same in words. Send it as a picture or save a page to print. Scanning it opens that container, or adds it to another person's kitchen.
+- Leftovers can go in the freezer and in several containers, and be added without a recipe.
+- **AI prompts,** ready to copy: one for a food list and one for a recipe. Answers can be opened as files or pasted.
+- **Several recipe files** at once, and several recipes in one file.
+- **How to use this app,** under More.
+- After an update the app offers a backup of everything as it was before.
+- The setup file has a new column, `spot`.
+
 ## 0.1.0
 
 The first version.

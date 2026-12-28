@@ -82,7 +82,7 @@ fun SetupHelpPage(onBack: () -> Unit) {
 @Composable
 fun SetupFilePage(start: List<SetupRow>, receipt: Receipt?, lines: List<String>, onBack: () -> Unit) {
     val store = LocalStore.current
-    val app = LocalContext.current
+    val nav = LocalNav.current
     val today = store.today()
     val rows = remember { mutableStateListOf<SetupRow>().also { it.addAll(start) } }
     /** Unticked by the person. What has a reason to stay out (SetupRow.out) isn't in here. */
@@ -122,7 +122,8 @@ fun SetupFilePage(start: List<SetupRow>, receipt: Receipt?, lines: List<String>,
             }
             x
         }
-        onBack()
+        // To see what's there now.
+        nav.home(Tab.KITCHEN)
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -168,9 +169,16 @@ fun SetupFilePage(start: List<SetupRow>, receipt: Receipt?, lines: List<String>,
     }
     naming?.let { i -> FoodPicker("Counts as", start = rows[i].name, note = rows[i].printed?.let { "The receipt says \"$it\"" }, onClose = { naming = null }) { f -> rows[i] = rows[i].let { r -> r.copy(food = f, out = null, place = if (r.food == null) f.place else r.place, size = if (r.size == Amt(1.0, U.EACH)) f.pack ?: r.size else r.size) }; off.remove(i); naming = null } }
     edit?.let { i -> SetupEdit(rows[i], { edit = null }) { rows[i] = it; edit = null } }
-    if (raw) Full({ raw = false }) {
-        Sheet("What was read", { raw = false }, actions = { Act(Ic.Share, "Send it") { Files.shareFile(app, "receipt-text.txt", lines.joinToString("\n")) } }) {
-            Note("If something was read wrong, sending this text along helps to find out why.")
+    if (raw) RawText(lines) { raw = false }
+}
+
+/** The text a receipt was read as, to see what went wrong. It may have an address in it, so it's never put in the error log. */
+@Composable
+fun RawText(lines: List<String>, onClose: () -> Unit) {
+    val app = LocalContext.current
+    Full(onClose) {
+        Sheet("What was read", onClose, actions = { Act(Ic.Share, "Send it") { Files.shareFile(app, "receipt-text.txt", lines.joinToString("\n")) } }) {
+            Note("If something was read wrong, sending this text along helps to find out why. Take out what's nobody's business first, like an address.")
             Text(lines.joinToString("\n"), style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace))
         }
     }

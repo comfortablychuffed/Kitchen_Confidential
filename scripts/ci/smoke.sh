@@ -329,6 +329,14 @@ shot 65-label-new
 tap "^Add it to the kitchen$" 1 4
 shot 66-label-added
 back 2
+tap "Add by hand" 1 2
+tap "^Leftovers$" 1 2
+field "pot roast"
+back 1
+shot 66b-leftovers-by-hand
+tap "^Add$" -1 4
+shot 66c-its-label
+back 2
 alive "the labels"
 
 # ---- where things are kept -----------------------------------------------------------------------------------
@@ -349,6 +357,7 @@ tap "^Done$|^OK$|Accept|Confirm" 1 5
 shot 70-location
 back 2; back 2
 tap "^Kitchen$" -1 3
+back 1
 tap "^Pantry$" 1 3
 shot 71-pantry
 tap "^Spice cabinet$" 1 3
@@ -459,8 +468,7 @@ back 2
 
 # ---- a backup file, written and read back --------------------------------------------------------------
 tap "^More$" -1 2
-dump; sees "^Backup$" || down
-tap "^Backup$" 1 2
+find "^Backup$"; tap "^Backup$" 1 2
 tap "Choose where" 1 5
 dump
 note "Where to save: $(texts 30)"
@@ -573,7 +581,10 @@ Braise 3 hours."
   sees "Updated to" && warn "It asks again after the backup was saved"
   tap "^Recipes$" -1 6
   field "pot roast"
+  sleep 4
   shot 92-recipes-after-update
+  dump
+  note "Recipes after the update: $(texts 40 | grep -oE "Pot Roast[^|]*.[^|]*" | head -2 | tr '\n' ' ')"
   alive "the update"
 else
   echo "No older version to update from"

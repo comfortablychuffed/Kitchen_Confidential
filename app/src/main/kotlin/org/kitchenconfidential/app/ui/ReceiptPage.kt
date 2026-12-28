@@ -32,18 +32,23 @@ fun ReceiptPage(files: List<Uri>, text: String, onBack: () -> Unit) {
     val photos = remember { mutableStateListOf<File>() }
     var busy by remember { mutableStateOf<String?>(null) }
     var wrong by remember { mutableStateOf<String?>(null) }
+    /** What was read when nothing could be made of it. */
+    var failed by remember { mutableStateOf<List<String>>(emptyList()) }
+    var raw by remember { mutableStateOf(false) }
 
     fun read(what: suspend () -> List<List<String>>) {
         if (busy != null) return
         busy = "Reading it…"
         wrong = null
+        failed = emptyList()
         scope.launch {
             try {
                 val lines = Receipts.join(what())
                 busy = "Looking things up…"
                 val (receipt, rows) = understand(store, lines)
                 if (rows.isEmpty()) {
-                    Logs.add("receipt", "Nothing found in ${lines.size} lines: ${lines.take(40).joinToString(" / ").take(1500)}")
+                    Logs.add("receipt", "Nothing found in ${lines.size} lines of text")
+                    failed = lines
                     wrong = if (lines.isEmpty()) "No text could be read in it. A sharp, straight photo in good light works best." else "It has text in it, but nothing that looks like a list of things bought."
                 } else {
                     photos.forEach { it.delete() }
@@ -96,6 +101,7 @@ fun ReceiptPage(files: List<Uri>, text: String, onBack: () -> Unit) {
             Text("That didn't work", style = MaterialTheme.typography.titleMedium)
             Text(wrong!!, style = MaterialTheme.typography.bodyMedium)
             TextButton({ nav.go(Page.AiPrompts()) }, contentPadding = PaddingValues(0.dp)) { Text("Have an AI app read it instead") }
+            if (failed.isNotEmpty()) TextButton({ raw = true }, contentPadding = PaddingValues(0.dp)) { Text("Show what was read") }
         }
         if (photos.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -116,6 +122,7 @@ fun ReceiptPage(files: List<Uri>, text: String, onBack: () -> Unit) {
         How("Walmart, delivered or picked up", "In the Walmart app or on walmart.com: Account, Purchase history, then the order. Take screenshots of the items, or use its print or share button and save a PDF. Wait until it's delivered, so substitutions are on it.")
         How("Sam's Club", "In the app or on samsclub.com: Account, Purchase history, See details. \"Print receipt\" can save a PDF; screenshots of the items work too.")
         How("Any other store", "A paper receipt or a PDF from an email. Names on those are short, so expect to fix a few the first time. The app remembers them for that store.")
+        if (raw) RawText(failed) { raw = false }
         Note("You can also share screenshots or a PDF straight to Kitchen Confidential from the other app. Receipts are read on this phone. Only a barcode it doesn't know may be looked up online, at Open Food Facts.")
     }
 }

@@ -41,6 +41,40 @@ class SwapTest {
         assertEquals(145, SwapBook.safeTemp(book, "beef-steak"))
     }
 
+    /** What would be used for one line of a recipe when only these are in the kitchen. */
+    private fun instead(line: String, vararg here: String): List<String> {
+        val m = matcher(kitchen(*here))
+        val c = m.check(Need.of(Cook.parse(Draft("T", listOf(line), listOf("Cook.")).cook()).ings[0], book))
+        return m.options(c.need).map { m.say(c, 1.0, it) }
+    }
+
+    @Test fun howMuchOfAStandIn() {
+        // Strong for mild and mild for strong.
+        assertEquals(listOf("¾ tsp cayenne"), instead("2 tbsp hot sauce", "cayenne"))
+        assertEquals(listOf("1 tsp hot sauce"), instead("1/8 tsp cayenne", "hot sauce"))
+        assertEquals(listOf("1 tsp cayenne"), instead("3 tbsp chili powder", "cayenne"))
+        assertEquals(listOf("¼ tsp nutmeg"), instead("1 tsp cinnamon", "nutmeg"))
+        // Fresh and dried, and only for a little of it.
+        assertEquals(listOf("2 tsp dried basil"), instead("2 tbsp fresh basil", "dried basil"))
+        assertEquals(emptyList<String>(), instead("2 cups fresh basil", "dried basil"))
+        assertEquals(listOf("4 cloves garlic"), instead("1/2 tsp garlic powder", "garlic"))
+        assertEquals(listOf("½ tsp garlic powder"), instead("4 cloves garlic", "garlic powder"))
+        // Pieces, spoons and cups, whichever a cook would use.
+        assertEquals(listOf("½ onion"), instead("3 shallots", "onion"))
+        assertEquals(listOf("2 onions"), instead("3 leeks", "onion"))
+        assertEquals(listOf("¼ tsp red pepper flakes"), instead("1 jalapeno", "red pepper flakes"))
+        assertEquals(listOf("1¾ oz chicken"), instead("4 shrimp", "chicken"))
+        assertEquals(listOf("12 slices bread"), instead("6 croissants", "bread"))
+        assertEquals(listOf("¾ cup vegetable oil"), instead("1 cup butter", "vegetable oil"))
+        assertEquals(listOf("1 lb ground turkey"), instead("1 lb ground beef", "ground turkey"))
+        assertEquals(listOf("1 cup milk + 1 tbsp lemon juice"), instead("1 cup buttermilk", "milk", "lemon"))
+        assertEquals(listOf("2 tbsp lemon juice"), instead("2 tbsp lime juice", "lemon"))
+        // Vinegar is sour, but it has no peel.
+        assertEquals(listOf("1 tsp lemon zest"), instead("1 tsp lime zest", "lemon", "vinegar"))
+        assertEquals(listOf("1 tbsp cornstarch"), instead("2 tbsp flour", "cornstarch"))
+        assertEquals(emptyList<String>(), instead("3 cups flour", "cornstarch"))
+    }
+
     @Test fun lists() {
         val k = kitchen("ground beef", "onion", "rice", "canned tomatoes")
         val m = matcher(k)

@@ -7,7 +7,11 @@ enum class Closeness { CLOSE, OK }
 data class SwapPart(val food: String, val ratio: Double, val byVolume: Boolean = false)
 
 /** Something that can be used instead of `food`. */
-data class Swap(val food: String, val parts: List<SwapPart>, val level: Closeness, val note: String = "", val mine: Boolean = false) {
+data class Swap(
+    val food: String, val parts: List<SwapPart>, val level: Closeness, val note: String = "", val mine: Boolean = false,
+    /** The most grams of the food it still makes sense for: a spoon of dried basil, but not two cups. */
+    val upTo: Double? = null,
+) {
     /** Names a swap, to switch it off: "chicken>beef", "buttermilk>milk+lemon". */
     val id: String get() = food + ">" + parts.joinToString("+") { it.food }
 }
@@ -50,7 +54,7 @@ class SwapBook(private val book: FoodBook, text: String, private val mine: List<
                         val v = ratio.startsWith("v")
                         SwapPart(food, ratio.removePrefix("v").toDouble(), v)
                     }
-                    oneWay.getOrPut(p[1]) { ArrayList() }.add(Swap(p[1], parts, level(p[3]), p.getOrElse(4) { "" }))
+                    oneWay.getOrPut(p[1]) { ArrayList() }.add(Swap(p[1], parts, level(p[3]), p.getOrElse(4) { "" }, upTo = p.getOrNull(5)?.trim()?.toDoubleOrNull()))
                 }
             }
         }

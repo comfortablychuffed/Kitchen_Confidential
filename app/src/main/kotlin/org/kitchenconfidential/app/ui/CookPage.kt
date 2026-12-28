@@ -49,6 +49,8 @@ fun CookPage(id: String, onBack: () -> Unit) {
     val needs = remember(r, store.book) { r.ings.map { Need.of(it, store.book) } }
     val checks = remember(needs, matcher, plan.times) { needs.map { matcher.check(it, plan.times) } }
     val amounts = remember(needs, plan.times, measure) { r.ings.mapIndexed { i, ing -> Convert.ingredient(ing, plan.times, measure, store.book[needs[i].foods.firstOrNull()]).text } }
+    /** What's really used for an ingredient, when it isn't what the recipe says: "½ onion". */
+    val instead = r.ings.indices.map { i -> plan.swap(i, checks[i])?.let { matcher.say(checks[i], plan.times, it, measure) } }
     val notes = k.notes[id].orEmpty()
     var menu by remember { mutableStateOf(false) }
     var swapping by remember { mutableStateOf<Int?>(null) }
@@ -94,7 +96,7 @@ fun CookPage(id: String, onBack: () -> Unit) {
                     if (out) {
                         Servings(r.servings, plan.times) { x -> plan.change(store, id) { times = x } }
                         r.ings.forEachIndexed { i, ing ->
-                            OutRow(ing, amounts[i], checks[i], plan, i, i in now.got, { store.cook(now.copy(got = if (i in now.got) now.got - i else now.got + i)) }) { swapping = i }
+                            OutRow(ing, amounts[i], checks[i], plan, i, instead[i], i in now.got, { store.cook(now.copy(got = if (i in now.got) now.got - i else now.got + i)) }) { swapping = i }
                         }
                     }
                 }
@@ -112,9 +114,9 @@ fun CookPage(id: String, onBack: () -> Unit) {
                     if (part != null) Text(part, Modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                     StepCard(i, task, i in now.done, i == next, checks, plan, { tick(i) }) {
                         // Mentioned in more than one step: the amount is for all of them together.
-                        val l = takes[i].filter { plan.choices[it]?.skip != true && amounts[it].isNotEmpty() }
+                        val l = takes[i].filter { plan.choices[it]?.skip != true && (instead[it] != null || amounts[it].isNotEmpty()) }
                         if (l.isNotEmpty()) Text(
-                            l.joinToString("  ·  ") { x -> amounts[x] + " " + (plan.swap(x, checks[x])?.let { swapName(it, store) } ?: r.ings[x].name) + if (takes.count { x in it } > 1) " in all" else "" },
+                            l.joinToString("  ·  ") { x -> (instead[x]?.let { "$it (for ${r.ings[x].name})" } ?: (amounts[x] + " " + r.ings[x].name)) + if (takes.count { x in it } > 1) " in all" else "" },
                             Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
                         )
                         for (n in task.notes) Note(n)
@@ -149,8 +151,7 @@ private const val BEFORE = 2
 
 /** One thing to get out, with a box to check. */
 @Composable
-private fun OutRow(ing: Ing, amount: String, c: Check, plan: Plan, i: Int, got: Boolean, onTick: () -> Unit, onSwap: () -> Unit) {
-    val store = LocalStore.current
+private fun OutRow(ing: Ing, amount: String, c: Check, plan: Plan, i: Int, instead: String?, got: Boolean, onTick: () -> Unit, onSwap: () -> Unit) {
     val m = LocalMarks.current
     val skip = plan.choices[i]?.skip == true
     val swap = plan.swap(i, c)
@@ -160,7 +161,7 @@ private fun OutRow(ing: Ing, amount: String, c: Check, plan: Plan, i: Int, got: 
             Text(ingredient(ing, amount), style = MaterialTheme.typography.bodyLarge, textDecoration = if (skip) TextDecoration.LineThrough else null, color = if (got || skip) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
             val spot = LocalStore.current.kitchen.value.let { k -> k.packs.firstOrNull { it.food == (swap?.here?.firstOrNull() ?: c.using) && it.spot != null }?.let { k.spot(it.spot)?.name } }
             if (skip) Text("Left out", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else if (swap != null) Text("Use ${swapName(swap, store)}" + (spot?.let { ", in the ${it.lowercase()}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = m.onSwap)
+            else if (instead != null) Text("Use $instead" + (spot?.let { ", in the ${it.lowercase()}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = m.onSwap)
             else if (c.got == Got.MISSING || c.got == Got.SWAP) Text("Not in the kitchen", style = MaterialTheme.typography.bodyMedium, color = m.onBad)
             else if (spot != null) Text(spot, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

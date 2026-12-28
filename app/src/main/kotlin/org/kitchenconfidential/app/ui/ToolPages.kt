@@ -184,9 +184,12 @@ fun ImportedPage(ids: List<String>, onBack: () -> Unit) {
     val today = store.today()
     val matcher = remember(k) { store.matcher(k) }
     val l = ids.distinct().mapNotNull { id -> cards?.firstOrNull { it.id == id } }
-    Sheet(if (l.size == 1) "Saved a recipe" else "Saved ${l.size} recipes", onBack) {
-        Note("They're with your other recipes now, and tagged with what you have and what's missing.")
-        for (c in l) RecipeRow(matcher.stand(c), k, store, today) { nav.go(Page.OneRecipe(c.id)) }
+    Column(Modifier.fillMaxSize()) {
+        Head(if (l.size == 1) "Saved a recipe" else "Saved ${l.size} recipes", onBack)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+            Note("They're with your other recipes now, and tagged with what you have and what's missing.", Modifier.padding(horizontal = 16.dp))
+            for (c in l) RecipeRow(matcher.stand(c), k, store, today) { nav.go(Page.OneRecipe(c.id)) }
+        }
     }
 }
 

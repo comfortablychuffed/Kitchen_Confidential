@@ -46,7 +46,7 @@ fun SwapSheet(ing: Ing, wanted: Need, amount: String, times: Double, choice: Cho
             val sub = listOf(amount, ing.note).filter { it.isNotEmpty() }.joinToString(", ")
             if (sub.isNotEmpty()) Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-            if (packs.isNotEmpty() || gone != null) Section("In the kitchen")
+            if (packs.isNotEmpty()) Section("In the kitchen")
             for (p in packs.take(8)) Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(p.label, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -69,7 +69,7 @@ fun SwapSheet(ing: Ing, wanted: Need, amount: String, times: Double, choice: Cho
                 Got.SKIP -> Way("As written", if (c.leaveOut) "Fine without it" else "Always there", now == null && !skip) { onPick(null) }
                 else -> Way("$name, as written", "Not in the kitchen: counts as missing", (choice != null || c.got == Got.MISSING) && now == null && !skip) { onPick(if (c.got == Got.MISSING) null else Choice(null)) }
             }
-            for (o in options) Way(swapName(o, store).replaceFirstChar { it.uppercase() }, about(o.swap, o.here, self, book), now?.swap?.id == o.swap.id) { onPick(Choice(o)) }
+            for (o in options) Way(matcher.say(c, times, o, store.look.measure).replaceFirstChar { it.uppercase() }, about(o.swap, o.here, self, book), now?.swap?.id == o.swap.id) { onPick(Choice(o)) }
             Way("Leave it out", null, skip) { onPick(Choice(null, skip = true)) }
             if (c.got != Got.HAVE && c.got != Got.SKIP) Quiet("Put ${ing.name.lowercase().take(28)} on the grocery list", Modifier.padding(top = 6.dp).fillMaxWidth(), Ic.ToCart) { buy(self, ing.name, wanted.amt?.let { Amt(it.n * times, it.u) }); onClose(); store.say("On the grocery list: ${ing.name}") }
 
@@ -89,15 +89,12 @@ fun SwapSheet(ing: Ing, wanted: Need, amount: String, times: Double, choice: Cho
     }
 }
 
-/** How good a swap is, how much of it to use, and what to look out for. */
+/** How good a swap is, and what to look out for. */
 private fun about(s: Swap, here: List<String>, self: String?, book: FoodBook): String {
-    val part = s.parts.singleOrNull()
-    // "0.03 times as much" bouillon helps nobody; its note says how much.
-    val how = if (part != null && part.ratio != 1.0 && part.ratio >= 0.2) "Use ${Num.show(part.ratio)} times as much" else null
     val safe = here.firstNotNullOfOrNull { SwapBook.safeTemp(book, it) }?.takeIf { it != self?.let { x -> SwapBook.safeTemp(book, x) } }
     val risk = here.flatMap { book[it]?.allergens.orEmpty() }.distinct().filter { a -> self == null || a !in book[self]?.allergens.orEmpty() }
     return listOfNotNull(
-        if (s.mine) "Your swap" else if (s.level == Closeness.CLOSE) "Tastes much the same" else "Works, tastes different", how, s.note.trimEnd('.').ifEmpty { null },
+        if (s.mine) "Your swap" else if (s.level == Closeness.CLOSE) "Tastes much the same" else "Works, tastes different", s.note.trimEnd('.').ifEmpty { null },
         safe?.let { "Cook it to $it °F inside" }, if (risk.isEmpty()) null else "Contains " + risk.joinToString(", ") { it.label.lowercase() },
     ).joinToString(". ")
 }

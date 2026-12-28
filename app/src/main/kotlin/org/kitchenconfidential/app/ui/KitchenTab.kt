@@ -34,6 +34,7 @@ fun rows(packs: List<Pack>, book: FoodBook): List<FoodRow> = packs.groupBy { it.
 /** "¾ left of 16 oz", "3 of 12", "2 × 14.5 oz". */
 fun leftText(packs: List<Pack>): String {
     val p = packs[0]
+    if (packs.size > 1 && packs.all { it.meal }) return "${Amt(packs.sumOf { it.amt.n }, p.amt.u).show()} in ${packs.size} containers"
     if (packs.size == 1) return when {
         p.meal -> p.amt.show()
         p.left > 0.97 -> p.size.show().let { if (it == "1") "" else it }

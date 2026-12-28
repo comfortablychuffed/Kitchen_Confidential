@@ -50,7 +50,7 @@ napa-cabbage|Napa cabbage|produce|F|cabbage|76|each=900;head=900;leaf=40|f2w|1 e
 bok-choy|Bok choy|produce|F||70|each=150;head=150;bunch=500|f5d|1 bunch||baby bok choy, pak choi, choy sum, a choy
 brussels-sprout|Brussels sprouts|produce|F||88|each=19|f5d z10m|1 lb||brussel sprout, brussels sprout
 asparagus|Asparagus|produce|F||134|each=16;spear=16;bunch=450|f4d z8m|1 bunch||asparagus spear
-green-bean|Green beans|produce|F||110|each=5;handful=60;can=240|p3y f6d z8m o4d|12 oz|c|string bean, haricot vert, french green bean, snap bean, frozen green bean
+green-bean|Green beans|produce|F||110|each=5;handful=60;can=240|p3y f6d z8m o4d|12 oz|c|string bean, haricot vert, french green bean, snap bean, frozen green bean, long bean, yardlong bean, chinese long bean
 corn|Corn|produce|Z||154|each=90;ear=90;can=250;cob=90|p3y f3d z8m o4d|15 oz|c|sweet corn, corn kernel, corn on the cob, frozen corn, canned corn, ear corn, whole kernel corn, creamed corn, taco sized corn, corn cob, baby corn, sweetcorn
 pea|Peas|frozen|Z||145|can=240|p3y f4d z8m o4d|12 oz|c|green pea, frozen pea, petite pea, sweet pea, english pea, garden pea
 snap-pea|Snap and snow peas|produce|F||98|each=3;handful=30|f5d|8 oz||sugar snap pea, snow pea, sugar pea, mangetout
@@ -155,7 +155,7 @@ shrimp|Shrimp|seafood|Z||145|each=12|f3d z9m|1 lb|cmH|prawn, large shrimp, jumbo
 crab|Crab|seafood|F||120|each=400;can=170;leg=130|p2y f3d z3m o3d|8 oz|mH|crab meat, lump crab meat, crabmeat, imitation crab, dungeness crab
 lobster|Lobster|seafood|F||145|each=600;tail=140|f2d z3m|1 each|mH|lobster tail, lobster meat, crawfish, crayfish
 scallop|Scallops|seafood|F||150|each=20|f2d z4m|1 lb|mH|sea scallop, bay scallop
-clam|Clams and mussels|seafood|F||150|each=15;can=184|p2y f2d z4m o3d|6.5 oz|mH|mussel, minced clam, canned clam, littleneck clam, clam juice, oyster, chopped clam
+clam|Clams and mussels|seafood|F||150|each=15;can=184|p2y f2d z4m o3d|6.5 oz|mH|mussel, minced clam, canned clam, littleneck clam, oyster, chopped clam
 squid|Squid and octopus|seafood|F||140|each=85|f2d z4m|1 lb|mH|calamari, octopus
 anchovy|Anchovies|canned|P||150|each=4;fillet=4;tin=56|p2y f2m o2m|2 oz|F|anchovy fillet, anchovy paste, dried anchovy
 sardine|Sardines|canned|P||149|each=24;can=106;tin=106|p3y o3d|4 oz|mF|canned sardine, mackerel, smoked mackerel
@@ -275,7 +275,7 @@ pickled-onion|Pickled onions|canned|F||150||f3w o3w|12 oz||pickled red onion, co
 sauerkraut|Sauerkraut and kimchi|canned|F||142|jar=454|p1y f4m o1m|16 oz||kimchi, kimchi cabbage, cabbage kimchi, napa cabbage kimchi, spicy kimchi
 chicken-broth|Chicken broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z3m o4d|32 fl oz|c|chicken stock, bone broth, low sodium chicken broth, chicken bone broth, broth, stock, turkey stock, turkey broth
 beef-broth|Beef broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z3m o4d|32 fl oz|c|beef stock, beef bone broth, beef consomme, veal stock
-vegetable-broth|Vegetable broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z3m o4d|32 fl oz||vegetable stock, veggie broth, mushroom broth, dashi, vegetable bouillon broth, fish stock, seafood stock, veggie stock, veg stock
+vegetable-broth|Vegetable broth|canned|P||240|can=411;cube=240;carton=946|p1y f4d z3m o4d|32 fl oz||vegetable stock, veggie broth, mushroom broth, dashi, vegetable bouillon broth, fish stock, seafood stock, clam juice, fish broth, shrimp stock, veggie stock, veg stock
 bouillon|Bouillon|canned|P||230|each=4;cube=4;teaspoon=6|p2y f1y o1y|8 oz|c|chicken bouillon, bouillon cube, beef bouillon, better than bouillon, chicken bouillon powder, chicken boullion powder, bouillon powder, chicken bouillon cube, stock cube, chicken stock cube, better than bouillon no chicken base, chicken base, beef base, vegetable bouillon, stock powder, beef bouillon cube, stock pot, vegeta
 cream-soup|Condensed cream soup|canned|P||245|can=298|p2y f3d o3d|10.5 oz|cD|cream chicken soup, cream mushroom soup, cream of chicken soup, cream of mushroom soup, condensed cream of chicken soup, cream of celery soup, condensed cream of mushroom soup, cheddar cheese soup, mushroom soup, cream of broccoli soup
 canned-soup|Canned soup|canned|P||245|can=305|p2y f3d o3d|10.5 oz|c|tomato soup, chicken noodle soup, condensed tomato soup, onion soup mix, dry onion soup mix, soup mix, french onion soup
@@ -315,7 +315,7 @@ corn-syrup|Corn syrup|baking|P||328||p3y o1y|16 fl oz||light corn syrup, dark co
 molasses|Molasses|baking|P||337||p2y o1y|12 fl oz||blackstrap molasses, dark molasses, unsulphured molasses, pomegranate molasses, treacle, black treacle
 agave|Agave|baking|P||336||p3y o1y|11 oz||agave nectar, agave syrup, date syrup, stevia, monk fruit sweetener, erythritol, sweetener, sugar substitute, monk fruit, swerve, sucralose, zero calorie sweetener, no calorie sweetener
 shortening|Shortening|baking|P||191||p1y o8m|48 oz||vegetable shortening, crisco
-lard|Lard and bacon fat|oils|F||205||p6m f1y o6m|1 lb||bacon fat, bacon grease, bacon dripping, beef tallow, tallow, schmaltz, duck fat, chicken fat, frying fat, dripping
+lard|Lard and bacon fat|oils|F||205||p6m f1y o6m|1 lb||bacon fat, melted bacon fat, bacon grease, bacon dripping, beef tallow, tallow, schmaltz, duck fat, chicken fat, frying fat, dripping
 powdered-milk|Powdered milk|baking|P||128||p18m o3m|26 oz|D|milk powder, dry milk, nonfat dry milk, dry milk powder, buttermilk powder, skim milk powder
 marshmallow|Marshmallows|baking|P||50|each=7;bag=283|p4m o1m|10 oz||mini marshmallow, marshmallow fluff, marshmallow creme
 sprinkle|Sprinkles and food coloring|baking|P||160||p3y o2y|3 oz||rainbow sprinkle, food coloring, red food coloring, gel food coloring, food colouring, edible glitter, candy eye, green food coloring, nonpareil, edible flower

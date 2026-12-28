@@ -108,9 +108,10 @@ fun Folding(title: String, open: Boolean, modifier: Modifier = Modifier, count: 
     ) {
         Icon(if (open) Ic.Down else Ic.Next, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(6.dp))
-        Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (count != null) Text("$count", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.outline)
-        Spacer(Modifier.weight(1f))
+        Row(Modifier.weight(1f)) {
+            Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = if (count == null) 2 else 1, overflow = TextOverflow.Ellipsis)
+            if (count != null) Text("$count", Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.outline)
+        }
         if (!open) hint()
     }
 }

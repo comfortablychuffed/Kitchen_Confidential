@@ -43,6 +43,19 @@ class ReceiptTest {
         // One digit read wrong is another product: when the names have nothing in common, the name wins.
         assertEquals("black-bean", r[1].food!!.key)
         assertNull(r[1].barcode)
+        // The store's brand on both isn't something in common.
+        val corn = rows(register, find = { c, _ -> if (c == "078742371559") Product("Premium Yellow Popping Corn", "Great Value", Amt(32.0, U.OZ), "Popcorn", "popcorn", "") else null })
+        assertEquals("black-bean 4 x 15 oz 0.86", corn[1].short())
+        // Nor is a brand the only thing there: then the number is all there is to go by.
+        val chips = rows("DORITOS 002840009089 F 4.98 N\nCHEETOS 002840058987 F 4.98 N\nTOTAL 9.96", find = { c, _ -> if (c.startsWith("0284000")) Product("Doritos Nacho Cheese", "Doritos", Amt(9.25, U.OZ), "Chips", "tortilla-chip", "") else null })
+        assertEquals("tortilla-chip", chips[0].food?.key)
+    }
+
+    @Test fun lettersReadAsDigits() {
+        val r = rows("Walmart\nSHRD M0ZZ 007874201234 F 2.22 N\nGV BUTTERM1LK 007874201235 F 2.98 N\nB0NELE55 HAM 160Z 007874201236 F 5.98 N\nC0KE ZER0 12PK 004900004255 F 7.98 X\n8 CT BUNS 007874201238 F 1.24 N\nTOTAL 20.40")
+        assertEquals(listOf("SHRD MOZZ", "GV BUTTERMILK", "BONELESS HAM 16OZ", "COKE ZERO 12PK", "8 CT BUNS"), r.map { it.printed })
+        assertEquals(listOf("mozzarella", "buttermilk", "ham"), r.take(3).map { it.food?.key })
+        assertEquals(Amt(16.0, U.OZ), r[2].size)
     }
 
     @Test fun samsClub() {

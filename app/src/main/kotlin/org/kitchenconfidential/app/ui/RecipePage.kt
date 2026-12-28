@@ -188,7 +188,7 @@ fun RecipeBody(r: Recipe, card: Card, plan: Plan, modifier: Modifier, id: String
             var part: String? = null
             r.ings.forEachIndexed { i, ing ->
                 if (ing.part != part) { part = ing.part; if (ing.part != null && ing.part != "Steps") Text(ing.part!!, Modifier.padding(top = 12.dp, bottom = 2.dp), style = MaterialTheme.typography.titleLarge) }
-                IngredientRow(ing, checks[i], amounts[i].text, plan.choices[i]) { swapping = i }
+                IngredientRow(ing, checks[i], amounts[i].text, plan.choices[i], plan.swap(i, checks[i])?.let { matcher.say(checks[i], times, it, measure) }) { swapping = i }
             }
             if (measure != Measure.WRITTEN && amounts.any { !it.exact }) Note("What can't be turned into ${measure.label.lowercase()} is shown as written.")
             if ((measure != Measure.WRITTEN || times != 1.0) && remember(r) { Uses.saysAmounts(r) }) Note("Amounts inside the steps stay as the recipe has them.")
@@ -279,10 +279,8 @@ fun MeasureChip() {
 }
 
 @Composable
-private fun IngredientRow(ing: Ing, c: Check, amount: String, choice: Choice?, onClick: () -> Unit) {
-    val store = LocalStore.current
+private fun IngredientRow(ing: Ing, c: Check, amount: String, choice: Choice?, swap: String?, onClick: () -> Unit) {
     val m = LocalMarks.current
-    val swap = if (choice != null) choice.swap else if (c.got == Got.SWAP) c.swap else null
     val out = choice?.skip == true
     val (icon, tint) = when {
         out -> Ic.Block to MaterialTheme.colorScheme.outline
@@ -299,7 +297,7 @@ private fun IngredientRow(ing: Ing, c: Check, amount: String, choice: Choice?, o
             Text(ingredient(ing, amount), style = MaterialTheme.typography.bodyLarge)
             val line = when {
                 out -> "Left out"
-                swap != null -> "Use ${swapName(swap, store)} instead"
+                swap != null -> "Use $swap instead"
                 c.got == Got.SHORT -> "Low: " + have(c)
                 c.got == Got.MISSING || c.got == Got.SWAP -> "Not in the kitchen"
                 c.got == Got.SKIP && c.leaveOut -> "Fine without it"

@@ -117,6 +117,9 @@ enum class Show(val label: String) { NOW("Make now"), SWAPS("With swaps"), ONE("
 class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock: Stock, private val avoid: Avoid, private val closeOnly: Boolean = false) {
     private class Found(val here: List<String>, val options: List<Option>)
 
+    private val citrus = setOf("lemon", "lime", "orange", "grapefruit")
+    private val peel = Regex("\\b(?:zest|peel|rind)\\b", RegexOption.IGNORE_CASE)
+
     private val cache = HashMap<String, Found>()
 
     private fun find(food: String): Found = cache.getOrPut(food) {
@@ -136,15 +139,23 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
     fun options(n: Need): List<Option> {
         // For a whole cut another whole cut comes before ground meat, and the other way around.
         val ground = n.foods.firstOrNull()?.startsWith("ground-") == true
-        return n.foods.flatMap { find(it).options }.distinctBy { it.here }
+        return n.foods.flatMap { find(it).options }.distinctBy { it.here }.filter { fits(it.swap, n, it.here) }
             .sortedWith(compareBy({ if (it.swap.mine) 0 else if (it.swap.level == Closeness.CLOSE) 1 else 2 }, { o -> if (o.here.any { book[it]?.main == true && it.startsWith("ground-") != ground }) 1 else 0 }))
+    }
+
+    /** Some only work for a little of it, and nothing but another peel stands in for a peel. */
+    private fun fits(s: Swap, n: Need, with: List<String>): Boolean {
+        if (peel.containsMatchIn(n.name) && with.any { it !in citrus }) return false
+        val most = s.upTo ?: return true
+        val a = n.amt ?: return true
+        return (book[s.food]?.grams(a, n.each) ?: return true) <= most
     }
 
     /** What else would do, that isn't in the kitchen: good to know in the store. */
     fun elsewhere(n: Need): List<Swap> {
         val here = options(n).map { it.swap.id }.toSet()
         return n.foods.flatMap { swaps.forFood(it) }.distinctBy { s -> s.parts.map { it.food } }.filter { s ->
-            s.id !in here && (!closeOnly || s.level == Closeness.CLOSE) && s.parts.none { p -> p.food in n.foods || stock.having(p.food).isNotEmpty() || avoid.food(book[p.food], book[p.food]?.name ?: p.food, book) }
+            s.id !in here && (!closeOnly || s.level == Closeness.CLOSE) && fits(s, n, s.parts.map { it.food }) && s.parts.none { p -> p.food in n.foods || stock.having(p.food).isNotEmpty() || avoid.food(book[p.food], book[p.food]?.name ?: p.food, book) }
         }
     }
 
@@ -234,12 +245,6 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
         }
     }
 
-    private fun tidy(a: Amt): Amt = when {
-        a.u.kind != Kind.COUNT -> a.nice()
-        a.n >= 3 -> Amt(Math.rint(a.n), a.u) // four cutlets are eight thighs, not 8.2
-        else -> Amt(maxOf(0.5, Math.rint(a.n * 2) / 2), a.u)
-    }
-
     /**
      * What an ingredient takes out of the kitchen when the recipe is made, `times` over, as
      * written or with a swap. The amount is null when the recipe doesn't give one.
@@ -248,17 +253,96 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
         val n = c.need
         val a = n.amt?.takeIf { !n.loose }?.let { Amt(it.n * times, it.u) }
         if (swap == null) return c.using?.takeIf { c.got == Got.HAVE || c.got == Got.SHORT }?.let { listOf(Taken(it, a, n.each)) } ?: emptyList()
+        return parts(c, a, swap).filter { !stock.isAlways(it.food) }
+    }
+
+    /** What to use instead of an ingredient, and how much: half an onion for the three shallots. */
+    fun instead(c: Check, times: Double, swap: Option): List<Taken> = parts(c, c.need.amt?.takeIf { !c.need.loose }?.let { Amt(it.n * times, it.u) }, swap)
+
+    private fun parts(c: Check, a: Amt?, swap: Option): List<Taken> {
+        val n = c.need
         val f = book[swap.swap.food]
-        return swap.swap.parts.zip(swap.here).mapNotNull { (p, here) ->
-            if (stock.isAlways(here)) return@mapNotNull null
+        return swap.swap.parts.zip(swap.here).map { (p, here) ->
             val to = book[here]
-            val x = when {
-                a == null -> null
-                p.byVolume -> Amt(a.n * p.ratio, a.u)
-                else -> f?.grams(a, n.each)?.let { g -> to?.convert(Amt(g * p.ratio, U.G), if (a.u.container) U.OZ else a.u) ?: Amt(g * p.ratio / U.OZ.base, U.OZ) } ?: Amt(a.n * p.ratio, a.u)
-            }
-            Taken(here, x?.let { tidy(it) }, if (x?.u == a?.u) n.each else null)
+            Taken(here, a?.let { amount(it, n, f, to, p) })
         }
+    }
+
+    /**
+     * How much of a stand-in: cup for cup when that's how the recipe measures, otherwise by weight,
+     * in a unit a cook would use for it. A stand-in is never exact, so it's an amount there's a spoon for.
+     */
+    private fun amount(a: Amt, n: Need, f: Food?, to: Food?, p: SwapPart): Amt {
+        // Dried herbs for fresh ones: a third as much. (Some fresh ones are known under the dried one's name.)
+        val ratio = p.ratio * if (!p.byVolume && to?.category == Category.SPICES && f?.category == Category.SPICES && n.name.contains("fresh", true)) 1.0 / 3 else 1.0
+        if (to == null) return rough(Amt(a.n * ratio, a.u))
+        val u = unit(a.u, f, to).let { u ->
+            // Four shrimp aren't half a chicken: when pieces for pieces comes out silly, it's weighed.
+            val pieces = if (u.kind == Kind.COUNT && u == a.u && !p.byVolume) f?.grams(a, n.each)?.let { to.convert(Amt(it * ratio, U.G), u) } else null
+            if (pieces != null && (pieces.n < 0.4 || pieces.n > maxOf(12.0, a.n * 4))) (if (to.main) U.OZ else if (to.cup != null) U.CUP else u) else u
+        }
+        if (a.u.kind == Kind.VOLUME && u.kind == Kind.VOLUME && (p.byVolume || p.ratio == 1.0)) return if (ratio == 1.0 && '.' !in a.cook().show()) a.cook() else rough(Amt(a.n * ratio, a.u))
+        val x = if (p.byVolume) f?.convert(a, U.CUP, n.each)?.let { cups -> to.convert(Amt(cups.n * ratio, U.CUP), u) }
+        else f?.grams(a, n.each)?.let { g -> to.convert(Amt(g * ratio, U.G), u) ?: Amt(g * ratio / U.OZ.base, U.OZ) }
+        if (x != null && ratio == 1.0 && x.u == a.u && x.u.kind == Kind.MASS) return a.cook()
+        return rough(x ?: Amt(a.n * ratio, a.u))
+    }
+
+    /** What a stand-in is measured with. */
+    private fun unit(u: U, f: Food?, to: Food): U {
+        val spice = to.category == Category.SPICES && to.cup != null && "each" !in to.pieces
+        val each = to.pieces["each"]
+        val own = when {
+            spice -> U.TSP
+            to.main -> U.OZ
+            to.category == Category.PRODUCE && !to.herb && "clove" in to.pieces -> U.CLOVE
+            to.category == Category.PRODUCE && !to.herb && "stalk" in to.pieces && "bunch" in to.pieces && each != null && each >= 30 -> U.STALK
+            to.category == Category.PRODUCE && !to.herb && "inch" !in to.pieces && each != null && each in 10.0..300.0 -> U.EACH
+            to.category == Category.BAKERY && "slice" in to.pieces -> U.SLICE
+            to.cup != null -> U.CUP
+            else -> U.OZ
+        }
+        return when {
+            u.kind == Kind.MASS -> if (spice) own else u
+            u.kind == Kind.VOLUME -> if (f?.category == Category.SPICES && to.category == Category.PRODUCE && !to.herb) own else if (to.cup != null || to.category == Category.DRINKS || to.category == Category.OILS) u else own
+            u.container -> if (own == U.CUP && to.category in setOf(Category.CANNED, Category.GRAINS, Category.FROZEN)) U.OZ else own
+            u == U.EACH && own in setOf(U.STALK, U.CLOVE, U.SLICE) -> own
+            // Pieces for pieces when they're the same kind of thing: thighs for breasts, an onion for shallots.
+            u.names.any { it in to.pieces } && f != null && (f.category == to.category || (f.main && to.main)) && own != U.SLICE && u != U.LEAF && u != U.SPRIG && u != U.BUNCH -> u
+            else -> own
+        }
+    }
+
+    private fun rough(a: Amt): Amt = near(a).let { if (it.u == U.TSP && it.n == 3.0) Amt(1.0, U.TBSP) else if (it.u == U.TBSP && it.n == 4.0) Amt(0.25, U.CUP) else it }
+
+    private fun near(a: Amt): Amt {
+        fun near(x: Double, vararg parts: Double): Double { val w = Math.floor(x); return (parts.map { w + it } + listOf(w, w + 1)).filter { it > 0 }.minBy { Math.abs(it - x) } }
+        val x = if (a.u.kind == Kind.COUNT) a else a.nice()
+        return when (x.u) {
+            U.TSP -> if (x.n < 0.09) Amt(1.0, U.PINCH) else Amt(if (x.n < 1) near(x.n, 0.125, 0.25, 0.5, 0.75) else near(x.n, 0.5), U.TSP)
+            U.TBSP -> Amt(near(x.n, 0.5), U.TBSP)
+            U.CUP -> Amt(near(x.n, 0.25, 1.0 / 3, 0.5, 2.0 / 3, 0.75), U.CUP)
+            U.OZ -> Amt(if (x.n < 2) near(x.n, 0.25, 0.5, 0.75) else near(x.n, 0.5), U.OZ)
+            U.LB, U.KG, U.L, U.PINT, U.QUART, U.GAL, U.FLOZ -> Amt(near(x.n, 0.25, 1.0 / 3, 0.5, 2.0 / 3, 0.75), x.u)
+            U.G, U.ML -> Amt(if (x.n >= 20) Math.rint(x.n / 5) * 5 else Math.rint(x.n).coerceAtLeast(1.0), x.u)
+            U.PINCH, U.DASH, U.DROP -> x
+            // Four cutlets are eight thighs, not 8.2.
+            else -> Amt(if (x.n >= 3) Math.rint(x.n) else maxOf(0.5, Math.rint(x.n * 2) / 2), x.u)
+        }
+    }
+
+    /** "½ onion", "2 tbsp lemon juice", "3 cloves garlic": a stand-in and how much of it, for this ingredient. */
+    fun say(c: Check, times: Double, swap: Option, measure: Measure = Measure.WRITTEN): String = instead(c, times, swap).joinToString(" + ") { t ->
+        val f = book[t.food]
+        val a = t.amt
+        val shown = a?.let { Convert.ingredient(Ing(f?.name ?: t.food, it), 1.0, measure, f).text }.orEmpty()
+        val name = (f?.name ?: t.food).lowercase()
+        val said = when {
+            a != null && a.u.kind == Kind.VOLUME && t.food in citrus -> Names.singular(name) + if (peel.containsMatchIn(c.need.name)) " zest" else " juice"
+            a?.u == U.EACH -> Names.counted(name, a.n)
+            else -> name
+        }
+        "$shown $said".trim()
     }
 
     private fun title(c: Card, q: List<String>): Int { val t = Names.key(c.title); return if (q.all { it in t }) 0 else 1 }

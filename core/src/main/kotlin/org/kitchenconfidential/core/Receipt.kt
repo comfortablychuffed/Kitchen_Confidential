@@ -56,6 +56,8 @@ object Receipts {
         }
 
         private fun any(words: List<String>) = Regex("(?<![a-z0-9])(?:" + words.sortedByDescending { it.length }.joinToString("|") { w -> Regex.escape(w.removeSuffix("*")) + (if (w.endsWith("*")) "[a-z]*" else "") } + ")(?![a-z0-9])")
+        /** Words of store brands. "Great Value" on both says nothing about what's in the package. */
+        val brandWords: Set<String> by lazy { short.values.filter { it.first().isUpperCase() }.flatMap { Names.words(it) }.toSet() }
         val notFood = any(never)
         val maybeNot = any(maybe)
         /** The same squeezed words with nothing between them ("FRESHMOZZ"): what one long word may be made of. */
@@ -387,7 +389,7 @@ object Receipts {
                 }
             } else name = left.replace(Regex("\\s+(?:F|FS|T|B|N|X)$"), "")
             val times = Regex("^(\\d{1,2}) ?QTY |^(\\d{1,2}) ?X (?=[A-Z])").find(name)?.also { name = name.substring(it.range.last + 1) }?.let { (it.groupValues[1] + it.groupValues[2]).toInt() } ?: 1
-            name = name.replace(Regex("^[^A-Z0-9]+|[^A-Z0-9%)]+$"), "").trim()
+            name = mend(name.replace(Regex("^[^A-Z0-9]+|[^A-Z0-9%)]+$"), "").trim())
             if (name.count { it.isLetter() } < 2) continue
             if (voids) { voids = false; out.removeAll { it.code != null && it.code == number }; continue }
             val t = Till(name, number, flag, price)
@@ -412,6 +414,22 @@ object Receipts {
             if (had == null || t.weight != null) merged[if (had == null) k else k + "|" + merged.size] = t else { had.count += t.count; had.total = had.total?.plus(t.total ?: 0.0) }
         }
         return merged.values.map { t -> Bought(t.name, t.code, t.count, t.total?.let { cents(it / t.count) }, t.weight, if (t.out) false else t.flag ?: if (marks) false else null, short = true) }
+    }
+
+    private val alike = mapOf('0' to "O", '1' to "IL", '5' to "S", '6' to "G", '8' to "B")
+
+    /**
+     * Read out of a photo, an O is often a 0, an I a 1, an S a 5 and a B an 8. Inside a word that's
+     * put right when it makes a word the app knows: "M0ZZ", "BUTTERM1LK", "160Z".
+     */
+    private fun mend(name: String): String = name.split(' ').joinToString(" ") { w ->
+        Regex("^(\\d+(?:\\.\\d+)?)0Z$").find(w)?.let { return@joinToString it.groupValues[1] + "OZ" }
+        if (w == "0Z") return@joinToString "OZ"
+        if (w.none { it in alike } || w.count { it.isLetter() } < 2 || sized.matches(w)) return@joinToString w
+        var ways = listOf("")
+        for (c in w) ways = alike[c]?.takeIf { ways.size < 40 }?.let { l -> ways.flatMap { x -> l.map { x + it } + (x + c) } } ?: ways.map { it + c }
+        fun known(x: String) = x.length >= 3 && x.lowercase().let { it in lists.short || it in lists.parts || Names.singular(it) in lists.parts }
+        ways.firstOrNull { known(it) } ?: w.replace(Regex("(?<![0-9.])0(?=[A-Z])|(?<=[A-Z])0(?![0-9])"), "O")
     }
 
     // ---- what the things are -----------------------------------------------------------------
@@ -588,11 +606,12 @@ object Receipts {
 
     /** A digit read wrong makes another product's number: the names must have something in common. */
     private fun agrees(spelled: String, p: Product, book: FoodBook): Boolean {
-        val mine = Names.words(plainName(spelled)).filter { it.length >= 3 && it.none { c -> c.isDigit() } }
+        val brand = lists.brandWords + Names.words(p.brand ?: "")
+        val mine = Names.words(plainName(spelled)).filter { it.length >= 3 && it !in brand && it.none { c -> c.isDigit() } }
         if (mine.isEmpty()) return true
-        val theirs = Names.words(p.label + " " + (book[p.food]?.name ?: ""))
+        val theirs = Names.words(p.name + " " + (book[p.food]?.name ?: "")).filter { it !in brand }
         if (mine.any { a -> theirs.any { b -> a == b || (a.length >= 4 && b.startsWith(a)) || (b.length >= 4 && a.startsWith(b)) } }) return true
-        val f = book.product(plainName(spelled)) ?: return mine.none { w -> book.match(w) != null }
+        val f = book.product(mine.joinToString(" ")) ?: return mine.none { w -> book.match(w) != null }
         return p.food != null && (p.food in book.line(f.key) || f.key in book.line(p.food))
     }
 

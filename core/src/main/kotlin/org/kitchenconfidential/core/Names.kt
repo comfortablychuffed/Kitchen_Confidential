@@ -57,6 +57,16 @@ object Names {
         }
     }
 
+    /** Foods whose name is one of them, and that come several at a time. */
+    private val several = setOf("onion", "steak", "sausage", "eggplant", "grapefruit", "pineapple", "melon", "pomegranate", "crab", "lobster", "breast", "burger", "pizza", "pita", "waffle")
+
+    /** "½ banana", "2 onions": a food's name after a number. "Buns and rolls" is a kind of food; two of it are buns. */
+    fun counted(name: String, n: Double): String {
+        val s = name.substringBefore(" and ")
+        val last = s.substringAfterLast(' ')
+        return s.dropLast(last.length) + if (n <= 1.0001) singular(last) else if (last in several) last + "s" else last
+    }
+
     /** "boneless skinless chicken thighs" -> "Boneless skinless chicken thighs"; ALL CAPS is calmed down. */
     fun title(s: String): String {
         val t = s.trim().replace(Regex("\\s+"), " ")
