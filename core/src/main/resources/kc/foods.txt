@@ -115,9 +115,9 @@ beef|Beef|meat|F||140||f4d z9m|2 lb|m|beef meat, cooked beef, veal, veal cutlet,
 beef-steak|Steak|meat|F|beef|140|each=280;piece=280|f4d z9m|1 lb|cm|steak, flank steak, skirt steak, sirloin steak, sirloin, ribeye, ribeye steak, rib eye steak, new york strip, strip steak, filet mignon, beef tenderloin, round steak, hanger steak, flat iron steak, cube steak, top sirloin, tri tip, beef sirloin
 beef-roast|Beef roast and stew meat|meat|F|beef|140|each=1360;piece=30|f4d z9m|3 lb|m|chuck roast, beef chuck, beef chuck roast, brisket, beef brisket, stew meat, beef stew meat, stewing beef, beef stew, stew beef, round roast, rump roast, pot roast, beef shank, chuck steak, braising steak, boneless beef chuck, oxtail, beef loin, beef cheek, beef neck bone
 beef-ribs|Beef short ribs|meat|F|beef|140|each=250|f4d z9m|3 lb|m|short rib, beef short rib, beef rib
-ground-beef|Ground beef|meat|F||225|patty=113;each=113|f2d z4m|1 lb|cm|ground chuck, lean ground beef, hamburger, hamburger meat, beef mince, minced beef, mince, ground sirloin, hamburger patty, ground round, minced meat, ground meat, ground veal, veal mince
+ground-beef|Ground beef|meat|F||225|patty=113;each=113|f2d z4m|1 lb|cm|ground chuck, lean ground beef, hamburger, hamburger meat, beef mince, minced beef, mince, ground sirloin, hamburger patty, ground round, minced meat, ground meat, ground veal, veal mince, ground beef chuck, ground beef sirloin, ground beef round
 pork|Pork|meat|F||140||f4d z8m|2 lb|m|pork meat, pulled pork, cooked pork
-pork-chop|Pork chops|meat|F|pork|140|each=200|f4d z8m|1.5 lb|cm|boneless pork chop, bone in pork chop, pork cutlet, pork steak
+pork-chop|Pork chops|meat|F|pork|140|each=200|f4d z8m|1.5 lb|cm|boneless pork chop, bone in pork chop, pork cutlet, pork steak, pork loin chop, loin chop, pork chop loin, pork loin rib chop, center cut loin chop
 pork-shoulder|Pork shoulder|meat|F|pork|140|each=1800|f4d z8m|4 lb|m|pork butt, boston butt, pork roast, pork shoulder roast, pork stew meat
 pork-loin|Pork loin and tenderloin|meat|F|pork|140|each=500|f4d z8m|1.5 lb|m|pork tenderloin, pork loin roast, pork loin
 pork-belly|Pork belly|meat|F|pork|140|each=500;slice=40|f4d z6m|1 lb|m|salt pork, fatback

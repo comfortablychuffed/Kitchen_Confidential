@@ -1,0 +1,782 @@
+# What register receipts mean. Used by Receipts.kt.
+#
+# s|short|full       a word (or two) as a register squeezes it, and what it stands for
+# p|number|name      produce numbers (PLU): the sticker on a banana says 4011 everywhere
+# n|words            not food: comma between them; a whole word, or its start with * at the end
+# m|words            not food either, unless the name also says a food ("vitamin D milk")
+# b|words|food       brands and dishes that say what something is when nothing else does; the food is a key from foods.txt
+# t|words|Store      how a receipt says which store it's from
+
+# --- store and other brands
+s|gv|Great Value
+s|mm|Member's Mark
+s|ks|Kirkland Signature
+s|mktsd|Marketside
+s|mrktsd|Marketside
+s|mktside|Marketside
+s|frsh|fresh
+s|kro|Kroger
+s|sig|Signature
+s|sel|Select
+s|sig sel|Signature Select
+s|em|El Monterey
+s|hlvg|Heluva Good
+s|jd|Jimmy Dean
+s|om|Oscar Mayer
+s|bbq|barbecue
+s|knd|Kinder's
+
+# --- two words that mean something else together
+s|pot roast|pot roast
+s|pot rst|pot roast
+s|pot pie|pot pie
+s|pot pies|pot pies
+s|prk chps|pork chops
+s|pork chps|pork chops
+s|prk chp|pork chops
+s|pork chp|pork chops
+s|crm chs|cream cheese
+s|crm chz|cream cheese
+s|cr chs|cream cheese
+s|half half|half and half
+s|hlf hlf|half and half
+s|h h|half and half
+s|ice crm|ice cream
+s|ice cr|ice cream
+s|swt pot|sweet potatoes
+s|swt pots|sweet potatoes
+s|grn bn|green beans
+s|grn bns|green beans
+s|grn oni|green onions
+s|gr bf|ground beef
+s|gr beef|ground beef
+s|gr trky|ground turkey
+s|gr turkey|ground turkey
+s|gr chuck|ground beef chuck
+s|grnd chuck|ground beef chuck
+s|grnd chk|ground chicken
+s|btr stk|butter sticks
+s|bttr stk|butter sticks
+s|chkn stk|chicken stock
+s|chk stk|chicken stock
+s|bf stk|beef stock
+s|veg stk|vegetable stock
+s|fr fry|french fries
+s|fr frys|french fries
+s|fr fries|french fries
+s|frnch fry|french fries
+s|fr toast|french toast
+s|fr onion|french onion
+s|fo dip|french onion dip
+s|fr brd|french bread
+s|org jce|orange juice
+s|org juice|orange juice
+s|whl wht|whole wheat
+s|hny wht|honey wheat
+s|grn bell|green bell pepper
+s|red bell|red bell pepper
+s|bell pep|bell pepper
+s|bell pepper|bell pepper
+s|bell ppr|bell pepper
+s|chl pwdr|chili powder
+s|grn chl|green chiles
+s|grn chile|green chiles
+s|lnch mt|lunch meat
+s|hot dg|hot dogs
+s|egg ndl|egg noodles
+s|egg noodle|egg noodles
+s|tom sce|tomato sauce
+s|tom sauce|tomato sauce
+s|tom pst|tomato paste
+s|tom paste|tomato paste
+s|tom soup|tomato soup
+s|pot chip|potato chips
+s|pot chips|potato chips
+s|pot chp|potato chips
+s|pot chps|potato chips
+s|tort chip|tortilla chips
+s|tort chips|tortilla chips
+s|tort chps|tortilla chips
+s|corn chip|corn chips
+s|choc chip|chocolate chip
+s|choc chp|chocolate chip
+s|choc chps|chocolate chips
+s|gr onion|green onions
+s|gr pepper|green pepper
+s|gr bean|green beans
+s|gr beans|green beans
+s|mini pep|mini sweet peppers
+s|mini peppers|mini sweet peppers
+s|mini pepper|mini sweet peppers
+s|dbl stf|double stuf
+
+# --- meat and fish
+s|chkn|chicken
+s|chk|chicken
+s|ckn|chicken
+s|chix|chicken
+s|chckn|chicken
+s|chicke|chicken
+s|brst|breast
+s|brsts|breasts
+s|bnls|boneless
+s|bnlss|boneless
+s|bnl|boneless
+s|sknls|skinless
+s|sknlss|skinless
+s|thgh|thighs
+s|thghs|thighs
+s|thigh|thighs
+s|drmstck|drumsticks
+s|drum|drumsticks
+s|wng|wings
+s|wngs|wings
+s|tndr|tenders
+s|tndrs|tenders
+s|tndrln|tenderloin
+s|tndrloin|tenderloin
+s|rotis|rotisserie
+s|rotiss|rotisserie
+s|grnd|ground
+s|grd|ground
+s|bf|beef
+s|chuk|chuck
+s|srln|sirloin
+s|sirln|sirloin
+s|rby|ribeye
+s|rbeye|ribeye
+s|stk|steak
+s|stks|steaks
+s|rst|roast
+s|rstd|roasted
+s|brskt|brisket
+s|stw|stew
+s|prk|pork
+s|lin|loin
+s|bcn|bacon
+s|baco|bacon
+s|saus|sausage
+s|sausag|sausage
+s|sausg|sausage
+s|ssg|sausage
+s|brat|bratwurst
+s|brats|bratwurst
+s|hm|ham
+s|hotdog|hot dogs
+s|hotdogs|hot dogs
+s|frank|hot dogs
+s|franks|hot dogs
+s|trky|turkey
+s|tky|turkey
+s|turk|turkey
+s|trk|turkey
+s|pepperon|pepperoni
+s|pepprni|pepperoni
+s|pprni|pepperoni
+s|salm|salmon
+s|slmn|salmon
+s|salmn|salmon
+s|shrmp|shrimp
+s|shrim|shrimp
+s|tilap|tilapia
+s|tla|tilapia
+s|fil|fillets
+s|flt|fillets
+s|fllt|fillets
+s|flts|fillets
+s|meatbl|meatballs
+s|mtbl|meatballs
+s|lnch|lunch
+s|lnchmt|lunch meat
+
+# --- dairy and eggs
+s|mlk|milk
+s|whl|whole
+s|rf|reduced fat
+s|lf|low fat
+s|ff|fat free
+s|chs|cheese
+s|chz|cheese
+s|chse|cheese
+s|chees|cheese
+s|ched|cheddar
+s|chdr|cheddar
+s|cheddr|cheddar
+s|shrp|sharp
+s|mozz|mozzarella
+s|mozzar|mozzarella
+s|mozza|mozzarella
+s|parm|parmesan
+s|prov|provolone
+s|provol|provolone
+s|swss|swiss
+s|amer|american
+s|colb|colby
+s|mont|monterey
+s|jck|jack
+s|cott|cottage
+s|ctg|cottage
+s|cotg|cottage
+s|crm|cream
+s|cr|cream
+s|crmr|creamer
+s|cmr|creamer
+s|sr|sour
+s|sor|sour
+s|hvy|heavy
+s|whpng|whipping
+s|whip|whipping
+s|whpd|whipped
+s|whppd|whipped
+s|hlf|half
+s|hnh|half and half
+s|bttr|butter
+s|btr|butter
+s|butr|butter
+s|buttr|butter
+s|unslt|unsalted
+s|unsltd|unsalted
+s|uns|unsalted
+s|sltd|salted
+s|yog|yogurt
+s|ygrt|yogurt
+s|yogrt|yogurt
+s|yogur|yogurt
+s|ygt|yogurt
+s|grk|greek
+s|egg|eggs
+s|lrg|large
+s|lg|large
+s|xl|extra large
+s|med|medium
+s|sm|small
+s|strng|string
+
+# --- produce
+s|org|organic
+s|orgnc|organic
+s|ban|bananas
+s|bna|bananas
+s|bnna|bananas
+s|banan|bananas
+s|apl|apples
+s|appl|apples
+s|fuj|fuji
+s|hnycrsp|honeycrisp
+s|honeycrs|honeycrisp
+s|orng|oranges
+s|ornge|orange
+s|clem|clementines
+s|mand|mandarins
+s|lmn|lemon
+s|lmns|lemons
+s|lme|limes
+s|grp|grapes
+s|grps|grapes
+s|strw|strawberries
+s|strwb|strawberries
+s|strwbry|strawberries
+s|strwbrry|strawberries
+s|strawb|strawberries
+s|strawbry|strawberries
+s|straw|strawberries
+s|blub|blueberries
+s|blubry|blueberries
+s|blueb|blueberries
+s|bluebry|blueberries
+s|rasp|raspberries
+s|raspb|raspberries
+s|raspbry|raspberries
+s|blkbry|blackberries
+s|blackb|blackberries
+s|brry|berries
+s|avo|avocado
+s|avoc|avocado
+s|avocad|avocado
+s|pnapl|pineapple
+s|pineapl|pineapple
+s|wtrmln|watermelon
+s|watermln|watermelon
+s|cantlp|cantaloupe
+s|cantal|cantaloupe
+s|tom|tomatoes
+s|toms|tomatoes
+s|tmto|tomatoes
+s|tomat|tomatoes
+s|tomto|tomatoes
+s|rma|roma
+s|pot|potatoes
+s|pots|potatoes
+s|potat|potatoes
+s|ptato|potato
+s|pto|potatoes
+s|russ|russet
+s|russt|russet
+s|swt|sweet
+s|swtpot|sweet potatoes
+s|oni|onions
+s|onio|onions
+s|onin|onions
+s|onn|onions
+s|yel|yellow
+s|yllw|yellow
+s|ylw|yellow
+s|yelo|yellow
+s|rd|red
+s|grn|green
+s|grns|greens
+s|whi|white
+s|wht|white
+s|blk|black
+s|brn|brown
+s|garl|garlic
+s|garlc|garlic
+s|grlc|garlic
+s|gngr|ginger
+s|pep|pepper
+s|pepr|pepper
+s|ppr|pepper
+s|pprs|peppers
+s|peprs|peppers
+s|jalap|jalapeno
+s|jalapen|jalapeno
+s|cuke|cucumber
+s|cuc|cucumber
+s|cucum|cucumber
+s|cel|celery
+s|celry|celery
+s|carr|carrots
+s|carrt|carrots
+s|crrt|carrots
+s|crrts|carrots
+s|broc|broccoli
+s|brocc|broccoli
+s|brocoli|broccoli
+s|flrt|florets
+s|flrts|florets
+s|caul|cauliflower
+s|caulif|cauliflower
+s|clflwr|cauliflower
+s|cabb|cabbage
+s|cabbg|cabbage
+s|lett|lettuce
+s|lettc|lettuce
+s|ltc|lettuce
+s|icebrg|iceberg
+s|rom|romaine
+s|romain|romaine
+s|spin|spinach
+s|spnch|spinach
+s|spinac|spinach
+s|sld|salad
+s|sal|salad
+s|mush|mushrooms
+s|mshrm|mushrooms
+s|mshrms|mushrooms
+s|mushrm|mushrooms
+s|zucc|zucchini
+s|sqsh|squash
+s|asp|asparagus
+s|aspar|asparagus
+s|aspargs|asparagus
+s|grnbn|green beans
+s|cilan|cilantro
+s|cilntro|cilantro
+s|prsly|parsley
+
+# --- shelf
+s|bn|beans
+s|bns|beans
+s|bean|beans
+s|bfbn|beef and bean
+s|pnto|pinto
+s|kidny|kidney
+s|kdny|kidney
+s|rfrd|refried
+s|refr|refried
+s|chkpea|chickpeas
+s|garb|garbanzo
+s|crn|corn
+s|cnd|canned
+s|dcd|diced
+s|dic|diced
+s|crshd|crushed
+s|stwd|stewed
+s|pst|paste
+s|sce|sauce
+s|sauc|sauce
+s|sc|sauce
+s|pasta|pasta
+s|psta|pasta
+s|spag|spaghetti
+s|spagh|spaghetti
+s|spaghet|spaghetti
+s|spghtti|spaghetti
+s|mac|macaroni
+s|macar|macaroni
+s|macn|macaroni and
+s|elb|elbow macaroni
+s|ndl|noodles
+s|ndls|noodles
+s|noodl|noodles
+s|lasag|lasagna
+s|fett|fettuccine
+s|rce|rice
+s|jasm|jasmine
+s|lgrn|long grain
+s|flr|flour
+s|flou|flour
+s|ap|all purpose
+s|sgr|sugar
+s|sug|sugar
+s|sugr|sugar
+s|pwdr|powdered
+s|pwdrd|powdered
+s|pwd|powder
+s|bkg|baking
+s|bkng|baking
+s|bak|baking
+s|sda|soda
+s|vnl|vanilla
+s|van|vanilla
+s|vanil|vanilla
+s|vanla|vanilla
+s|choc|chocolate
+s|choco|chocolate
+s|chp|chips
+s|chip|chips
+s|chps|chips
+s|oliv|olive
+s|olv|olive
+s|evoo|extra virgin olive oil
+s|veg|vegetable
+s|vegg|vegetable
+s|canol|canola
+s|vngr|vinegar
+s|vin|vinegar
+s|sy|soy
+s|ktchp|ketchup
+s|ketch|ketchup
+s|mstrd|mustard
+s|must|mustard
+s|mustrd|mustard
+s|dij|dijon
+s|mayo|mayonnaise
+s|rnch|ranch
+s|drsng|dressing
+s|dress|dressing
+s|drss|dressing
+s|slsa|salsa
+s|pckl|pickles
+s|pckls|pickles
+s|pickl|pickles
+s|dll|dill
+s|pb|peanut butter
+s|pnut|peanut
+s|pnt|peanut
+s|pnutbtr|peanut butter
+s|jly|jelly
+s|jlly|jelly
+s|prsv|preserves
+s|hny|honey
+s|syr|syrup
+s|syrp|syrup
+s|mpl|maple
+s|crl|cereal
+s|cerl|cereal
+s|oat|oats
+s|oatml|oatmeal
+s|oatmel|oatmeal
+s|grnla|granola
+s|granla|granola
+s|brth|broth
+s|bth|broth
+s|sp|soup
+s|crkr|crackers
+s|crkrs|crackers
+s|crackr|crackers
+s|saltn|saltines
+s|pretz|pretzels
+s|popcrn|popcorn
+s|ckie|cookies
+s|ckies|cookies
+s|cooki|cookies
+s|cookie|cookies
+s|almd|almonds
+s|almnd|almonds
+s|cshw|cashews
+s|pcn|pecans
+s|wlnt|walnuts
+s|rsn|raisins
+s|raisn|raisins
+s|sns|seasoning
+s|seas|seasoning
+s|seasng|seasoning
+s|ssng|seasoning
+s|pprka|paprika
+s|cinn|cinnamon
+s|cinnam|cinnamon
+
+# --- bread
+s|brd|bread
+s|bred|bread
+s|whlwht|whole wheat
+s|ww|whole wheat
+s|tort|tortillas
+s|tortla|tortillas
+s|tortil|tortillas
+s|trtla|tortillas
+s|bgl|bagels
+s|bagl|bagels
+s|bagel|bagels
+s|muff|muffins
+s|mffn|muffins
+s|eng|english
+s|croiss|croissants
+s|bun|buns
+s|hmbrgr|hamburger
+s|hamb|hamburger
+
+# --- frozen and drinks
+s|frz|frozen
+s|frzn|frozen
+s|fz|frozen
+s|piz|pizza
+s|pza|pizza
+s|pizz|pizza
+s|burr|burritos
+s|burrit|burritos
+s|bur|burritos
+s|frys|fries
+s|fry|fries
+s|hshbrn|hash browns
+s|wafl|waffles
+s|waffl|waffles
+s|icecrm|ice cream
+s|jce|juice
+s|juic|juice
+s|jc|juice
+s|oj|orange juice
+s|aj|apple juice
+s|cof|coffee
+s|cofe|coffee
+s|cfe|coffee
+s|coffe|coffee
+s|kcup|k-cups coffee
+s|kcups|k-cups coffee
+s|wtr|water
+s|watr|water
+s|lemnd|lemonade
+s|sprk|sparkling
+
+# --- how it's cut, kept or packed
+s|shrd|shredded
+s|shrded|shredded
+s|shred|shredded
+s|shd|shredded
+s|slcd|sliced
+s|slc|sliced
+s|slic|sliced
+s|slced|sliced
+s|slcs|slices
+s|lt|light
+s|lite|light
+s|lwfat|low fat
+s|nat|natural
+s|ntrl|natural
+s|natrl|natural
+s|unswt|unsweetened
+s|unsw|unsweetened
+s|orig|original
+s|orignl|original
+s|reg|regular
+s|fam|family
+s|thck|thick
+s|thk|thick
+s|thn|thin
+s|fr|fresh
+s|ln|lean
+s|smkd|smoked
+s|smk|smoked
+s|hick|hickory
+s|bby|baby
+s|sdls|seedless
+s|sdlss|seedless
+s|steamb|steamable
+
+# --- produce numbers
+p|4011|bananas
+p|4012|oranges
+p|3107|oranges
+p|4015|apples
+p|4016|apples
+p|4017|apples
+p|4020|apples
+p|4022|green grapes
+p|4023|red grapes
+p|4024|pears
+p|4025|pears
+p|4030|kiwi
+p|4032|watermelon
+p|4033|lemons
+p|4036|nectarines
+p|4038|peaches
+p|4044|peaches
+p|4045|cherries
+p|4046|avocado
+p|4048|limes
+p|4050|cantaloupe
+p|4053|lemons
+p|4054|raspberries
+p|4060|broccoli
+p|4061|iceberg lettuce
+p|4062|cucumber
+p|4064|tomatoes
+p|4065|green bell pepper
+p|4066|green beans
+p|4067|zucchini
+p|4068|green onions
+p|4069|cabbage
+p|4072|russet potatoes
+p|4073|red potatoes
+p|4077|corn
+p|4078|corn
+p|4079|cauliflower
+p|4080|asparagus
+p|4081|eggplant
+p|4082|red onion
+p|4083|potatoes
+p|4087|roma tomatoes
+p|4088|red bell pepper
+p|4089|radishes
+p|4090|spinach
+p|4093|yellow onion
+p|4094|carrots
+p|4131|apples
+p|4133|apples
+p|4135|apples
+p|4139|apples
+p|4159|onion
+p|4166|onion
+p|4225|avocado
+p|4239|blackberries
+p|4240|blueberries
+p|4409|pears
+p|4416|pears
+p|4430|pineapple
+p|4450|clementines
+p|4562|carrots
+p|4582|celery
+p|4583|celery
+p|4593|cucumber
+p|4608|garlic
+p|4612|ginger
+p|4627|kale
+p|4640|romaine lettuce
+p|4645|mushrooms
+p|4650|portobello mushrooms
+p|4662|shallots
+p|4663|onion
+p|4664|tomatoes
+p|4665|onion
+p|4688|red bell pepper
+p|4689|yellow bell pepper
+p|4693|jalapeno
+p|4709|serrano pepper
+p|4759|butternut squash
+p|4770|avocado
+p|4776|spaghetti squash
+p|4799|tomatoes
+p|4816|sweet potatoes
+p|4885|basil
+p|4889|cilantro
+p|4896|mint
+p|4899|parsley
+p|4959|mango
+p|3283|apples
+
+# --- brands and dishes
+b|doritos, tostitos, fritos, santitas, takis, on the border|tortilla-chip
+b|lay's, lays, ruffles, pringles, cheetos, sun chips, sunchips, kettle brand, cape cod, utz|potato-chip
+b|cheez-it*, cheez it*, cheezit*, ritz, goldfish, triscuit*, wheat thins, club crackers, premium saltine*|cracker
+b|oreo*, chips ahoy, nutter butter, nilla, milano|cookie
+b|cheerios, frosted flakes, froot loops, lucky charms, cinnamon toast crunch, cinn toast crunch, raisin bran, special k, rice krispies, corn flakes, honey bunches, life cereal, cap'n crunch, fruity pebbles, cocoa pebbles, reese's puffs, frosted mini wheats, mini wheats|cereal
+b|coke, coca-cola, coca cola, pepsi, sprite, dr pepper, dr pepr, mountain dew, mtn dew, 7up, 7-up, fanta, a&w, canada dry, la croix, lacroix, bubly, diet coke, squirt, sunkist|soda
+b|gatorade, powerade, monster energy, red bull, celsius, body armor, bodyarmor, propel, vitaminwater, liquid iv, capri sun, kool-aid, kool aid, crystal light, sunny d, hawaiian punch, swiss miss|drink
+b|folgers, maxwell house, dunkin, starbucks, cafe bustelo, community coffee, green mountain, death wish|coffee
+b|lipton, bigelow, celestial seasonings|tea
+b|el monterey, burrito*, taquito*, hot pocket*, corn dog*, egg roll*, pizza roll*, totino*, nugget*, popcorn chicken, lean cuisine, stouffer*, banquet, marie callender*, hungry man, bagel bites, uncrustable*, jimmy dean, pot stickers, potstickers, pierogi*, white castle, devour, healthy choice, smart ones|frozen-meal
+b|digiorno, red baron, tombstone, freschetta, jack's pizza, california pizza|frozen-pizza
+b|eggo|frozen-waffle
+b|ore-ida, ore ida, tater tot*, hash brown*|french-fry
+b|birds eye|mixed-vegetable
+b|chobani, yoplait, oikos, fage, activia, siggi's, siggis, noosa, dannon, danimals, go-gurt|flavored-yogurt
+b|lunchable*, lunch kit*, party tray|ready-meal
+b|nature valley, clif bar*, kind bar*, quaker chewy, nutri-grain, nutrigrain, fiber one, larabar, rxbar, built bar|granola-bar
+b|skippy, jif|peanut-butter
+b|prego, ragu, rao's, raos, classico, bertolli|pasta-sauce
+b|philadelphia|cream-cheese
+b|hidden valley, ken's, wish-bone, newman's own dressing|salad-dressing
+b|hellmann's, hellmanns, best foods, duke's mayo|mayonnaise
+b|m&m*, snickers, reese's, reeses, hershey*, kit kat, kitkat, skittles, twix, starburst, kisses, haribo, sour patch, twizzlers, ghirardelli, dove chocolate, lindt, lindor|candy
+b|pop-tart*, pop tart*, poptart*, little debbie, hostess, entenmann*, half sheet, full sheet, sheet cake, birthday cake, donut*, danish*|pastry
+b|maruchan, top ramen, cup noodle*|noodle
+b|campbell's, campbells, progresso, chunky soup|canned-soup
+b|rice-a-roni, rice a roni, hamburger helper, stove top, idahoan, knorr sides, zatarain*|side-mix
+b|ben's original, bens original, uncle ben*, minute rice|rice
+b|bush's, bushs|canned-chili
+b|ro-tel, rotel|diced-tomato
+b|breyers, blue bell, ben & jerry*, ben jerry*, haagen*, dreyer*, klondike, drumstick cone*, popsicle*|ice-cream
+b|swanson, better than bouillon|chicken-broth
+b|slim jim*, jack link*|jerky
+
+# --- not food
+n|paper towel*, ppr twl*, pap twl*, papr towl*, toilet paper, toilet tissue, bath tissue, bath tis*, bath tss*, bth tissue, facial tissue*, tissue*, napkin*, napk*
+n|paper plate*, foam cups, plastic cup*, solo cups, plastic cutlery, toothpick*, foil, aluminum foil, plastic wrap, cling wrap, saran, parchment, wax paper, ziploc, zipper bag*, sandwich bag*, storage bag*, freezer bag*, slider bag*, trash bag*, garbage bag*, trsh*, kitchen bag*, tall kitchen, hefty, glad force*
+n|detergent*, dtrgnt*, detrgnt*, laundry, lndry*, fabric soft*, softener, dryer sheet*, bounce sheet*, dish soap, dishwash*, dishwshr*, dish liquid, rinse aid, bleach, clnr*, cleaner*, cleaning, disinfect*, wipes, sponge*, scrub*, swiffer, air fresh*, febreze, candle*, lysol, clorox, lysl*, clrx*, windex, pine-sol, dawn, persil, ajax, cascade, bounty, charmin, kleenex, brawny, mr clean, oxiclean, downy
+n|shampoo*, shamp*, conditioner, hair color, body wash, bodywash, bar soap, hand soap, soap, lotion, deodorant*, deod*, antiperspirant, toothpaste, tthpst*, toothbrush*, mouthwash, mthwsh*, floss, razor*, shav*, cotton ball*, cotton swab*, q-tips, cosmetic*, mascara, lipstick, makeup, nail polish, sunscreen, perfume, cologne, tampon*, maxi pad*
+n|ibuprofen, acetaminophen, aspirin, naproxen, tylenol, advil, motrin, aleve, antacid, tums, pepto*, allegra, claritin, zyrtec, benadryl, bandage*, band-aid*, first aid, thermometer, pain relief, sleep aid, melatonin, multivitamin*, equate, eq, contact solution, eye drops
+n|diaper*, dpr, huggies, pampers, luvs, pull-ups, pullups, training pants, baby wipes, onesie*, pacifier*
+n|dog food, cat food, puppy*, kitten*, pet food, dog treat*, cat treat*, cat litter, kitty litter, litter, purina, pedigree, iams, friskies, meow mix, fancy feast, blue buffalo, ol' roy, ol roy, special kitty, milk-bone, milk bone, bird seed, birdseed
+n|sock*, shirt*, pants, jeans, underwear, briefs, boxer*, hoodie*, jacket*, shoe*, sandals, slipper*, pajama*, towel*, sheet set*, pillow*, blanket*, comforter*, curtain*
+n|battery, batteries, btry*, light bulb*, bulb led, led bulb*, extension cord, charger*, usb, headphone*, earbud*, phone case, printer, ink cartridge, hdmi, sd card
+n|motor oil, antifreeze, coolant, wiper*, car wash, armor all, windshield, tire*, duct tape, drill*
+n|pencil*, crayon*, notebook*, binder*, folder*, stapler, envelopes, greeting card*, gift card*, giftcard*, gift wrap, wrapping paper, gift bag*, magazine*, toy*, lego, doll*, puzzle*, playset, balloon*, party supplies
+n|weed killer, insect*, roach*, ant bait, mosquito*, bug spray, fertilizer, potting soil, mulch, plant food, flower seeds, propane, firewood
+n|cigarette*, tobacco, vape*, prescription*, pharmacy, lottery, postage, money order, warranty, protection plan
+n|skillet pan, frying pan, saucepan, cookware, bakeware, baking pan, food storage container*, tumbler*, water bottle bpa, knife set, cutting board, can opener, oven mitt*, mainstays, hyper tough, onn, unleaded
+
+m|plates, straws, forks, spoons, puffs, scott, viva, gain, tide, finish, pads, liners, vitamin*, vit, supplement*, probiotic*, cough, cold & flu, cold and flu, allergy, pet, tee, dress, shorts, hat, rug, gloves, boots, bra, tape, tool*, glue, paint*, cable, tv, hammer, nails, screw*, pen, pens, marker*, book, game*, matches, charcoal, lighter*, fuel, mug, mop, broom, glade
+
+# --- stores
+t|walmart, wal-mart, wal*mart, wm supercenter, great value, marketside|Walmart
+t|sam's club, sams club, samsclub, sam s club, member's mark|Sam's Club
+t|costco, kirkland signature|Costco
+t|target|Target
+t|kroger|Kroger
+t|safeway|Safeway
+t|albertsons|Albertsons
+t|family fare|Family Fare
+t|aldi|ALDI
+t|trader joe|Trader Joe's
+t|whole foods|Whole Foods
+t|natural grocers|Natural Grocers
+t|hy-vee, hyvee|Hy-Vee
+t|fareway|Fareway
+t|meijer|Meijer
+t|publix|Publix
+t|sprouts|Sprouts
+t|king soopers|King Soopers
+t|smith's food|Smith's
+t|fred meyer|Fred Meyer
+t|winco|WinCo
+t|lidl|Lidl
+t|wegmans|Wegmans
+t|food lion|Food Lion
+t|h-e-b|H-E-B
+t|dollar general|Dollar General
+t|dollar tree|Dollar Tree
+t|family dollar|Family Dollar
+t|commissary|Commissary
+t|walgreens|Walgreens
+t|instacart|Instacart

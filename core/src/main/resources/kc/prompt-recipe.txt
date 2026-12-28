@@ -1,0 +1,30 @@
+Make a recipe file for my kitchen app from this:
+
+[LINK OR RECIPE]
+
+If you can't open the link or see the whole recipe, say so. Don't make one up. Give me a file to download whose name ends in .cook, in exactly this layout:
+
+---
+title: Recipe name
+servings: 4
+time: 30 minutes
+meal: dinner
+source: https://link
+---
+
+Get out @chicken thighs{1.5%lb}, @chicken broth{14.5%oz}, @garlic{3%cloves}(minced), @eggs{2}, @salt{}.
+
+First step.
+
+Second step.
+
+Rules:
+- The "Get out" line lists every ingredient once, with commas between them, as @name{amount%unit}(note). The note is optional.
+- Use plain grocery names, without brands.
+- Things that are counted have no unit: @eggs{2}. With no amount: @salt{}
+- Write amounts as numbers: 1.5, not 1 1/2 or "one and a half".
+- meal is dinner, breakfast, side, snack, dessert, bread, sauce or drink.
+- One step per paragraph, with a blank line between them, and no @ signs in the steps.
+- For several recipes, put them one after another in the same file, each with its own heading between the --- lines.
+
+If you can't make a file, put it in a code block instead.

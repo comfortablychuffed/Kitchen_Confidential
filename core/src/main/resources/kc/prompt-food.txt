@@ -1,0 +1,18 @@
+Make a CSV file for my kitchen app from what I attach or list: receipts, order screenshots, photos or a video of my shelves, or a typed list. One line per food, with exactly this first line:
+
+name,counts_as,size,count,left,place,spot,expires,opened,note,price,store
+
+- name: the product name with its brand
+- counts_as: the plain food a recipe would call it, like "chicken broth" or "black beans"
+- size: one full package, like "15 oz", "1 gal" or "12 count" (the weight, if it's sold by weight)
+- count: how many of the same
+- left: only if some is used, like "half" or "80%"
+- place: pantry, fridge or freezer
+- spot: where in there, if you can tell, like "spice cabinet" or "fridge door"
+- expires: only a date you can actually read, as YYYY-MM-DD
+- opened: yes, or blank
+- note: "unsure" and why, when you aren't certain what something is
+- price: for one, not the line total
+- store: where it was bought
+
+Food only, no household things. For an order, list what actually arrived, with substitutions and without what was out of stock. Leave a box blank rather than guess. Put quotes around anything with a comma in it. Give me the file to download. If you can't make a file, put the lines in a code block instead.

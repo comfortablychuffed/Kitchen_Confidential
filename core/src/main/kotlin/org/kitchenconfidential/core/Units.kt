@@ -218,6 +218,32 @@ data class Amt(val n: Double, val u: U) {
         }
     }
 
+    /**
+     * For a recipe made larger or smaller: a measure a cook has at hand. 6 tsp are 2 tbsp, half of
+     * ¼ cup is 2 tbsp and three times 2 tbsp is 6 tbsp, but 8 cups stay cups.
+     */
+    fun cook(): Amt {
+        val b = n * u.base
+        fun even(x: Double, vararg parts: Double): Boolean = x >= 0.2 && (x - floor(x + 0.01)).let { f -> f < 0.02 || parts.any { abs(it - f) < 0.02 } }
+        val thirds = doubleArrayOf(0.25, 1.0 / 3, 0.5, 2.0 / 3, 0.75)
+        val quarters = doubleArrayOf(0.25, 0.5, 0.75)
+        return when (u) {
+            U.TSP, U.TBSP, U.CUP -> {
+                val cups = b / U.CUP.base
+                val tbsp = b / U.TBSP.base
+                when {
+                    cups >= 0.98 || even(cups, *thirds) -> Amt(cups, U.CUP)
+                    tbsp >= 0.98 -> Amt(tbsp, U.TBSP)
+                    else -> Amt(b / U.TSP.base, U.TSP)
+                }
+            }
+            U.OZ -> (b / U.LB.base).let { lb -> if (lb >= 0.99 && even(lb, *quarters)) Amt(lb, U.LB) else this }
+            U.LB -> if (n >= 1 || even(n, *thirds)) this else Amt(b / U.OZ.base, U.OZ)
+            U.G, U.KG, U.ML, U.L -> nice()
+            else -> this
+        }
+    }
+
     companion object {
         /** "16 oz", "1.5 lb", "2 x 10 oz", "12 each", "1 gal (3.78 L)". Null when there's no amount. */
         fun parse(text: String): Amt? {

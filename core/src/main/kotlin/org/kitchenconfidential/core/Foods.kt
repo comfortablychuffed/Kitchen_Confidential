@@ -191,6 +191,12 @@ class FoodBook(builtIn: List<Food>, val custom: List<Food> = emptyList()) {
         exact(words)?.let { return it }
         val a = words.filter { it !in soft }
         if (a.size < words.size && a.isNotEmpty()) exact(a)?.let { return it }
+        // "Hunt's diced tomatoes": the whole name ends in one that needs its soft word.
+        if (a.size < words.size) for (from in maxOf(0, words.size - longest)..words.size - 2) {
+            val end = words.subList(from, words.size)
+            // Not "all purpose" by itself: without its soft words it has to be a food, or be long enough to be sure.
+            if (end.size > 2 || alias.containsKey(end.filter { it !in soft }.joinToString(" "))) alias[end.joinToString(" ")]?.let { return it }
+        }
         tail(a.ifEmpty { words })?.let { return it }
         val b = a.filter { it !in state }
         if (b.isNotEmpty() && b.size < a.size) { exact(b)?.let { return it }; tail(b)?.let { return it } }

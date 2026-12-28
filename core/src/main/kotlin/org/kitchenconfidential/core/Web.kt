@@ -16,6 +16,23 @@ data class Draft(
 ) {
     val good: Boolean get() = title.isNotBlank() && ingredients.isNotEmpty()
 
+    companion object {
+        /** A recipe file as the boxes of the writing page have it. */
+        fun of(r: Recipe): Draft {
+            var part: String? = null
+            val ings = ArrayList<String>()
+            for (i in r.ings) {
+                if (i.part != part) { part = i.part; if (i.part != null && i.part != "Steps") ings.add("${i.part}:") }
+                val size = i.each?.let { " (${it.show()})" } ?: ""
+                ings.add(listOf(i.amt?.show()?.let { it + size } ?: "", (listOf(i.name) + i.or).joinToString(" or ")).filter { it.isNotEmpty() }.joinToString(" ") + (if (i.note.isEmpty()) "" else ", ${i.note}"))
+            }
+            return Draft(r.title, ings, r.method.map { it.text }, r.servings, r.minutes, r.url, r.image, r.author, r.tags, r.meta.filterKeys { it.startsWith("nutrition") })
+        }
+
+        /** What was pasted or shared: a recipe file, or a recipe written out in words. */
+        fun read(text: String): Draft = Cook.files(text).firstOrNull()?.let { of(Cook.parse(it)) } ?: TextRecipe.parse(text)
+    }
+
     fun cook(meal: Meal? = null): String {
         val lines = ArrayList<Line>()
         val parts = HashMap<Int, String>()

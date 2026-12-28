@@ -2,6 +2,7 @@
 package org.kitchenconfidential.core
 
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
@@ -9,6 +10,12 @@ import kotlin.math.min
 data class NewPack(
     val food: String, val label: String, val size: Amt, val count: Int = 1, val place: Place? = null, val expires: Int? = null, val price: Double? = null, val store: String? = null,
     val barcode: String? = null, val left: Double = 1.0, val opened: Boolean = false, val note: String = "", val photo: String? = null,
+    /** The spot it goes in. Without one it goes where this food was last kept. */
+    val spot: String? = null,
+    /** The day it was bought, when that isn't today. */
+    val day: Int? = null,
+    /** Bought for sure (off a receipt): it takes the place of what was checked off the list, and checks off what wasn't. */
+    val receipt: Boolean = false,
 )
 
 /** One line of "Made it": this much of this food is taken from the kitchen. */
@@ -27,8 +34,8 @@ class Actions(val book: FoodBook, val today: Int, private val newId: () -> Strin
 
     // ---- dates -------------------------------------------------------------------------------
 
-    /** When a food kept in this place usually runs out, counted from today. */
-    fun guess(food: Food?, place: Place, opened: Boolean = false): Int? {
+    /** When a food kept in this place usually runs out, counted from today or the day it was bought. */
+    fun guess(food: Food?, place: Place, opened: Boolean = false, from: Int = today): Int? {
         val s = food?.shelf ?: return null
         val whole = when (place) {
             Place.PANTRY -> s.pantry ?: s.fridge
@@ -36,7 +43,7 @@ class Actions(val book: FoodBook, val today: Int, private val newId: () -> Strin
             Place.FREEZER -> s.freezer ?: s.fridge?.let { it * 6 } ?: s.pantry
         } ?: return null
         val days = if (opened && place != Place.FREEZER && s.opened != null) min(whole, s.opened) else whole
-        return today + days
+        return from + days
     }
 
     private fun food(k: String): Food? = book[k]
@@ -44,32 +51,46 @@ class Actions(val book: FoodBook, val today: Int, private val newId: () -> Strin
     // ---- packages ----------------------------------------------------------------------------
 
     fun add(k: Kitchen, n: NewPack): Kitchen {
-        if (n.barcode == null) return put(k, n)
+        if (n.barcode == null && !n.receipt) return put(k, n)
         // Checked off in the store, scanned at home: that's the same package, not another one.
         var from = k
-        val instead = k.packs.filter { it.listed && today - it.added <= 3 && (it.food in book.line(n.food) || n.food in book.line(it.food)) }.take(n.count.coerceAtLeast(1))
+        val day = n.day ?: today
+        val instead = k.packs.filter { it.listed && it.added >= day - 3 && same(it.food, n.food) }.take(n.count.coerceAtLeast(1))
         for (p in instead) from = remove(from, p.id)
         val out = put(from, n)
-        if (instead.isEmpty()) return out
         val old = instead.map { it.id }.toSet()
-        val new = out.packs.map { it.id }.filter { id -> k.packs.none { it.id == id } }
-        return out.copy(groceries = out.groceries.map { g -> if (g.packs.any { it in old }) g.copy(packs = g.packs.filter { it !in old } + new) else g })
+        val had = k.packs.map { it.id }.toSet()
+        val new = out.packs.map { it.id }.filter { it !in had }
+        return out.copy(groceries = out.groceries.map { g ->
+            when {
+                g.packs.any { it in old } -> g.copy(packs = g.packs.filter { it !in old } + new)
+                // It was on the list, and the receipt says it was bought.
+                n.receipt && !g.done && g.food != null && g.added <= day && same(g.food, n.food) -> g.copy(done = true, packs = new)
+                else -> g
+            }
+        })
     }
+
+    /** One is the other, or a kind of it: chicken thighs for "chicken". */
+    private fun same(a: String, b: String): Boolean = a in book.line(b) || b in book.line(a)
 
     private fun put(k: Kitchen, n: NewPack): Kitchen {
         val f = food(n.food)
-        val place = n.place ?: f?.place ?: Place.PANTRY
+        val said = k.spot(n.spot)?.takeIf { !it.whole }
+        val place = said?.place ?: n.place ?: f?.place ?: Place.PANTRY
+        val spot = said ?: usual(k, n.food, place)
         val count = n.count.coerceIn(1, 200)
+        val day = min(n.day ?: today, today)
         val packs = List(count) {
             Pack(
-                id = newId(), food = n.food, label = n.label.ifBlank { f?.name ?: n.food }, amt = Amt(n.size.n * n.left.coerceIn(0.01, 1.0), n.size.u), size = n.size, place = place, added = today,
-                expires = n.expires ?: guess(f, place, n.opened || n.left < 0.95), guessed = n.expires == null, opened = if (n.opened || n.left < 0.95) today else null,
-                price = n.price, store = n.store, barcode = n.barcode, note = n.note, photo = n.photo,
+                id = newId(), food = n.food, label = n.label.ifBlank { f?.name ?: n.food }, amt = Amt(n.size.n * n.left.coerceIn(0.01, 1.0), n.size.u), size = n.size, place = place, added = day,
+                expires = n.expires ?: guess(f, place, n.opened || n.left < 0.95, day), guessed = n.expires == null, opened = if (n.opened || n.left < 0.95) today else null,
+                price = n.price, store = n.store, barcode = n.barcode, note = n.note, photo = n.photo, spot = spot?.id,
             )
         }
         val learned = if (n.barcode == null) k.learned else k.learned + (n.barcode to Learned(n.label, n.food, n.size, place))
-        val events = k.events + packs.map { Event(today, What.BUY, n.food, price = n.price, size = n.size, store = n.store, label = n.label) }
-        return k.copy(packs = k.packs + packs, learned = learned, events = trim(events), notNow = k.notNow - n.food)
+        val events = k.events + packs.map { Event(day, What.BUY, n.food, price = n.price, size = n.size, store = n.store, label = n.label) }
+        return k.copy(packs = k.packs + packs, learned = learned, events = trim(events), notNow = k.notNow - n.food, where = if (said == null) k.where else k.where + (n.food to said.id))
     }
 
     private fun trim(e: List<Event>): List<Event> = if (e.size <= 6000) e else e.filter { it.day > today - 730 }.takeLast(5500)
@@ -125,17 +146,60 @@ class Actions(val book: FoodBook, val today: Int, private val newId: () -> Strin
     }
 
     /** Moving to the freezer or out of it changes the date. */
-    fun move(k: Kitchen, id: String, to: Place): Kitchen = change(k, id) { p ->
-        if (p.place == to) return@change p
-        val g = guess(food(p.food), to, p.opened != null) ?: if (p.meal) today + (if (to == Place.FREEZER) 90 else LEFTOVER_DAYS) else null
+    fun move(k: Kitchen, id: String, to: Place): Kitchen = change(k, id) { p -> if (p.place == to) p else moved(p, to).copy(spot = usual(k, p.food, to)?.id) }
+
+    private fun moved(p: Pack, to: Place): Pack {
+        val g = guess(food(p.food), to, p.opened != null) ?: if (p.meal) today + (if (to == Place.FREEZER) FROZEN_MEAL_DAYS else LEFTOVER_DAYS) else null
         val keepTyped = !p.guessed && p.place != Place.FREEZER && to != Place.FREEZER && p.expires != null
-        p.copy(place = to, expires = if (keepTyped) p.expires else g ?: p.expires, guessed = if (keepTyped) false else g != null || p.guessed)
+        return p.copy(place = to, expires = if (keepTyped) p.expires else g ?: p.expires, guessed = if (keepTyped) false else g != null || p.guessed)
     }
 
-    fun leftovers(k: Kitchen, name: String, servings: Double, recipe: String? = null): Kitchen {
+    /** A finished meal in the fridge or the freezer, in as many containers as it was split into. */
+    fun leftovers(k: Kitchen, name: String, servings: Double, recipe: String? = null, place: Place = Place.FRIDGE, containers: Int = 1, made: List<String> = emptyList()): Kitchen {
         if (servings <= 0) return k
-        val a = Amt(servings, U.SERVING)
-        return k.copy(packs = k.packs + Pack(newId(), "meal:" + (recipe ?: Names.key(name)), name, a, a, Place.FRIDGE, today, expires = today + LEFTOVER_DAYS, guessed = true, meal = true))
+        val n = containers.coerceIn(1, 40)
+        // Five servings in two containers are three and two.
+        val each = if (servings == Math.rint(servings) && servings >= n) List(n) { i -> floor(servings / n) + (if (i < servings.toInt() % n) 1 else 0) } else List(n) { servings / n }
+        val days = if (place == Place.FREEZER) FROZEN_MEAL_DAYS else LEFTOVER_DAYS
+        return k.copy(packs = k.packs + each.map { s -> Amt(s, U.SERVING).let { a -> Pack(newId(), "meal:" + (recipe ?: Names.key(name)), name, a, a, place, today, expires = today + days, guessed = true, meal = true, made = made.take(30)) } })
+    }
+
+    // ---- where things are --------------------------------------------------------------------
+
+    /** Where this food was last put, when that's in this place. */
+    private fun usual(k: Kitchen, food: String, place: Place): Spot? = k.spot(k.where[food])?.takeIf { it.place == place && !it.whole }
+
+    /** Adds a spot, or changes its name, place or pictures. What's in it moves along with it. */
+    fun saveSpot(k: Kitchen, s: Spot): Kitchen {
+        val i = k.spots.indexOfFirst { it.id == s.id }
+        if (i < 0) return k.copy(spots = k.spots + s)
+        val out = k.copy(spots = k.spots.toMutableList().also { it[i] = s })
+        return if (k.spots[i].place == s.place) out else out.copy(packs = out.packs.map { if (it.spot == s.id) moved(it, s.place) else it })
+    }
+
+    /** What was in it stays in the pantry, fridge or freezer. */
+    fun removeSpot(k: Kitchen, id: String): Kitchen =
+        k.copy(spots = k.spots.filter { it.id != id }, where = k.where.filterValues { it != id }, packs = k.packs.map { if (it.spot == id) it.copy(spot = null) else it })
+
+    /** Puts packages in a spot; without a spot, takes them out of the one they're in. */
+    fun putIn(k: Kitchen, ids: Collection<String>, spot: String?): Kitchen {
+        val s = k.spot(spot)?.takeIf { !it.whole }
+        val set = ids.toSet()
+        val foods = k.packs.filter { it.id in set && !it.meal }.map { it.food }.distinct()
+        return k.copy(
+            packs = k.packs.map { p -> if (p.id !in set) p else if (s == null) p.copy(spot = null) else (if (p.place == s.place) p else moved(p, s.place)).copy(spot = s.id) },
+            where = if (s == null) k.where - foods.toSet() else k.where + foods.associateWith { s.id },
+        )
+    }
+
+    // ---- notes on recipes --------------------------------------------------------------------
+
+    fun note(k: Kitchen, recipe: String, text: String, step: Int? = null): Kitchen =
+        if (text.isBlank()) k else k.copy(notes = k.notes + (recipe to k.notes[recipe].orEmpty() + RecipeNote(newId(), text.trim(), today, step)))
+
+    fun changeNote(k: Kitchen, recipe: String, id: String, text: String): Kitchen {
+        val l = k.notes[recipe].orEmpty().mapNotNull { n -> if (n.id != id) n else if (text.isBlank()) null else n.copy(text = text.trim()) }
+        return k.copy(notes = if (l.isEmpty()) k.notes - recipe else k.notes + (recipe to l))
     }
 
     // ---- cooking -----------------------------------------------------------------------------
@@ -318,7 +382,8 @@ class Actions(val book: FoodBook, val today: Int, private val newId: () -> Strin
     data class Price(val day: Int, val price: Double, val size: Amt, val store: String?, val label: String, val each: Double?, val unit: String)
 
     companion object {
-        /** USDA: leftovers keep 3 to 4 days in the fridge. */
+        /** USDA: leftovers keep 3 to 4 days in the fridge, and are best within 3 to 4 months frozen. */
         const val LEFTOVER_DAYS = 4
+        const val FROZEN_MEAL_DAYS = 90
     }
 }

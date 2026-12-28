@@ -237,5 +237,19 @@ object Html {
         return Num.plain(t)
     }
 
+    /** A saved web page as the lines a person would see on it. Also one saved whole by a phone's browser (.mhtml). */
+    fun page(html: String): List<String> {
+        var t = html
+        if (Regex("content-transfer-encoding:\\s*quoted-printable", RegexOption.IGNORE_CASE).containsMatchIn(t.take(20_000))) {
+            t = t.substring(Regex("<(?:!doctype|html)", RegexOption.IGNORE_CASE).find(t)?.range?.first ?: 0).let { x -> x.substringBefore("\n------MultipartBoundary") }
+            t = t.replace(Regex("=\\r?\\n"), "")
+            t = Regex("(?:=[0-9A-F]{2})+").replace(t) { m -> String(ByteArray(m.value.length / 3) { i -> m.value.substring(i * 3 + 1, i * 3 + 3).toInt(16).toByte() }) }
+        }
+        t = t.replace(Regex("(?is)<(script|style|head|noscript|svg)\\b[^>]*>.*?</\\1>"), " ").replace(Regex("(?s)<!--.*?-->"), " ")
+        // Every box on the page is a line of its own; bold words inside one aren't.
+        t = t.replace(Regex("\\s+"), " ").replace(Regex("(?i)</?(?:b|i|em|strong|a|sup|sub|u|small|font)(?:\\s[^>]*)?>"), "").replace(Regex("<[^>]*>"), "\n")
+        return text(t).lines().map { it.trim() }.filter { it.isNotEmpty() }
+    }
+
     private fun code(c: Int): String? = if (c in 1..0x10FFFF && c !in 0xD800..0xDFFF) String(Character.toChars(c)) else null
 }

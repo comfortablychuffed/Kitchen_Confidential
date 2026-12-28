@@ -97,8 +97,8 @@ data class Check(
     val leaveOut: Boolean = false,
 )
 
-/** How a whole recipe stands against the kitchen. */
-class Standing(val card: Card, val checks: List<Check>, val soon: List<String>) {
+/** How a whole recipe stands against the kitchen. `rush` says how much it uses of what's about to run out: more, and sooner, is higher. */
+class Standing(val card: Card, val checks: List<Check>, val soon: List<String>, val rush: Int = 0) {
     /** Ingredients that aren't here as written: what "missing 1" counts. */
     val short: List<Check> = checks.filter { it.got == Got.MISSING || it.got == Got.SHORT || it.got == Got.SWAP }
     val missing: Int get() = short.size
@@ -132,12 +132,24 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
         Found(here, options)
     }
 
-    private fun options(n: Need): List<Option> {
+    /** What could stand in for an ingredient, best first, out of what's in the kitchen. Also for one that's here: it may have gone bad. */
+    fun options(n: Need): List<Option> {
         // For a whole cut another whole cut comes before ground meat, and the other way around.
         val ground = n.foods.firstOrNull()?.startsWith("ground-") == true
         return n.foods.flatMap { find(it).options }.distinctBy { it.here }
             .sortedWith(compareBy({ if (it.swap.mine) 0 else if (it.swap.level == Closeness.CLOSE) 1 else 2 }, { o -> if (o.here.any { book[it]?.main == true && it.startsWith("ground-") != ground }) 1 else 0 }))
     }
+
+    /** What else would do, that isn't in the kitchen: good to know in the store. */
+    fun elsewhere(n: Need): List<Swap> {
+        val here = options(n).map { it.swap.id }.toSet()
+        return n.foods.flatMap { swaps.forFood(it) }.distinctBy { s -> s.parts.map { it.food } }.filter { s ->
+            s.id !in here && (!closeOnly || s.level == Closeness.CLOSE) && s.parts.none { p -> p.food in n.foods || stock.having(p.food).isNotEmpty() || avoid.food(book[p.food], book[p.food]?.name ?: p.food, book) }
+        }
+    }
+
+    /** The packages here that an ingredient would be taken from, the one to use first at the top. */
+    fun packs(n: Need): List<Pack> = n.foods.flatMap { stock.having(it) }.distinct().flatMap { stock.packs(it) }.sortedWith(compareBy({ if (it.opened != null) 0 else 1 }, { it.expires ?: Int.MAX_VALUE }, { it.added }))
 
     /** Up to a quarter cup of a fresh herb. */
     private fun fewHerbs(n: Need): Boolean {
@@ -169,7 +181,15 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
 
     fun stand(c: Card, times: Double = 1.0): Standing {
         val checks = c.needs.map { check(it, times) }
-        return Standing(c, checks, checks.filter { it.got == Got.HAVE }.mapNotNull { it.using }.filter { it in stock.soon }.distinct())
+        val soon = checks.filter { it.got == Got.HAVE }.mapNotNull { it.using }.filter { it in stock.soon }.distinct().sortedBy { stock.soon[it] }
+        return Standing(c, checks, soon, soon.sumOf { rush(it) })
+    }
+
+    /** A pound of chicken for tomorrow counts for more than a lime for Friday. What's already past its date isn't pushed. */
+    private fun rush(food: String): Int {
+        val days = stock.soon[food] ?: return 0
+        val f = book[food]
+        return (if (days < 0) 2 else 9 - days) * (if (f?.main == true) 3 else if (f?.herb == true) 1 else 2)
     }
 
     fun avoided(c: Card): Boolean = !avoid.empty && (c.needs.any { avoid.need(it, book) } || avoid.words.any { w -> w.isNotBlank() && Names.key(w) in Names.key(c.title) })
@@ -177,11 +197,14 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
     fun avoidedNeed(n: Need): Boolean = !avoid.empty && avoid.need(n, book)
 
     /** The recipes a filter shows, best first. */
-    fun list(cards: List<Card>, show: Show, meal: Meal? = null, use: String? = null, favorites: Set<String> = emptySet(), onlyFavorites: Boolean = false, hidden: Set<String> = emptySet(), query: String = "", maxMinutes: Int? = null): List<Standing> =
-        lists(cards, meal, use, favorites, onlyFavorites, hidden, query, maxMinutes, listOf(show)).getValue(show)
+    fun list(cards: List<Card>, show: Show, meal: Meal? = null, use: String? = null, favorites: Set<String> = emptySet(), onlyFavorites: Boolean = false, hidden: Set<String> = emptySet(), query: String = "", maxMinutes: Int? = null, soonFirst: Boolean = false): List<Standing> =
+        lists(cards, meal, use, favorites, onlyFavorites, hidden, query, maxMinutes, listOf(show), soonFirst).getValue(show)
 
-    /** The same for every filter at once: each recipe is held against the kitchen only once. */
-    fun lists(cards: List<Card>, meal: Meal? = null, use: String? = null, favorites: Set<String> = emptySet(), onlyFavorites: Boolean = false, hidden: Set<String> = emptySet(), query: String = "", maxMinutes: Int? = null, shows: List<Show> = Show.entries): Map<Show, List<Standing>> {
+    /**
+     * The same for every filter at once: each recipe is held against the kitchen only once. With
+     * `soonFirst`, what uses up the food that runs out next comes before favorites and everything else.
+     */
+    fun lists(cards: List<Card>, meal: Meal? = null, use: String? = null, favorites: Set<String> = emptySet(), onlyFavorites: Boolean = false, hidden: Set<String> = emptySet(), query: String = "", maxMinutes: Int? = null, shows: List<Show> = Show.entries, soonFirst: Boolean = false): Map<Show, List<Standing>> {
         val q = Names.words(query)
         val all = ArrayList<Standing>()
         for (c in cards) {
@@ -206,7 +229,7 @@ class Matcher(private val book: FoodBook, private val swaps: SwapBook, val stock
                     Show.ALL -> true
                 }
             }.sortedWith(
-                compareBy<Standing>({ if (q.isNotEmpty()) title(it.card, q) else 0 }, { if (show == Show.ALL) it.missing.coerceAtMost(9) else it.blocked }, { if (it.card.id in favorites) 0 else 1 }, { it.named }, { -it.soon.size.coerceAtMost(3) }, { it.swaps }, { if (it.card.image != null) 0 else 1 }, { if (it.card.needs.size < 4) 1 else 0 }, { it.card.title.lowercase() }),
+                compareBy<Standing>({ if (q.isNotEmpty()) title(it.card, q) else 0 }, { if (soonFirst) -it.rush else 0 }, { if (show == Show.ALL) it.missing.coerceAtMost(9) else it.blocked }, { if (it.card.id in favorites) 0 else 1 }, { it.named }, { -it.soon.size.coerceAtMost(3) }, { it.swaps }, { if (it.card.image != null) 0 else 1 }, { if (it.card.needs.size < 4) 1 else 0 }, { it.card.title.lowercase() }),
             )
         }
     }

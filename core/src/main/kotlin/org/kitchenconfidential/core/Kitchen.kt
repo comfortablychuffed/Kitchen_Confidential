@@ -99,12 +99,17 @@ data class Pack(
     val check: Boolean = false,
     /** Put here by checking it off the grocery list. Scanning the real one takes its place. */
     val listed: Boolean = false,
+    /** Where in the kitchen: the id of one of Kitchen.spots. */
+    val spot: String? = null,
+    /** What a finished meal was made with, for its label. */
+    val made: List<String> = emptyList(),
 ) {
     val left: Double get() = if (size.n <= 0) 1.0 else (amt.n / size.n).coerceIn(0.0, 1.0)
 
     fun json(): JsonMap = mapOf(
         "id" to id, "food" to food, "label" to label, "n" to amt.n, "u" to amt.u.name, "size" to size.n, "place" to place.name, "added" to added, "expires" to expires,
         "guessed" to guessed.or(null), "opened" to opened, "price" to price, "store" to store, "barcode" to barcode, "note" to note.ifEmpty { null }, "photo" to photo, "meal" to meal.or(null), "check" to check.or(null), "listed" to listed.or(null),
+        "spot" to spot, "made" to made.ifEmpty { null },
     )
 
     companion object {
@@ -114,6 +119,7 @@ data class Pack(
                 id = m.str("id") ?: return null, food = m.str("food") ?: return null, label = m.str("label") ?: "", amt = Amt(m.num("n") ?: return null, u), size = Amt(m.num("size") ?: m.num("n")!!, u),
                 place = Place.entries.firstOrNull { it.name == m.str("place") } ?: Place.PANTRY, added = m.int("added") ?: 0, expires = m.int("expires"), guessed = m.bool("guessed"), opened = m.int("opened"),
                 price = m.num("price"), store = m.str("store"), barcode = m.str("barcode"), note = m.str("note") ?: "", photo = m.str("photo"), meal = m.bool("meal"), check = m.bool("check"), listed = m.bool("listed"),
+                spot = m.str("spot"), made = m.strs("made"),
             )
         }
     }
@@ -173,6 +179,37 @@ data class Snap(val id: String, val file: String, val day: Int, val note: String
     companion object {
         fun from(m: JsonMap): Snap? {
             return Snap(m.str("id") ?: return null, m.str("file") ?: return null, m.int("day") ?: 0, m.str("note") ?: "")
+        }
+    }
+}
+
+/**
+ * Somewhere food is kept: the spice cabinet, the fridge door, with pictures of it. `place` says
+ * how long food keeps there. The pantry, fridge and freezer themselves are spots too, under the
+ * place's own name, but only to hold their pictures: a pack in no spot is just "in the pantry".
+ */
+data class Spot(val id: String, val name: String, val place: Place, val photos: List<String> = emptyList()) {
+    /** The pantry, fridge or freezer as a whole. */
+    val whole: Boolean get() = id == place.name
+
+    fun json(): JsonMap = mapOf("id" to id, "name" to name, "place" to place.name, "photos" to photos.ifEmpty { null })
+
+    companion object {
+        fun of(p: Place) = Spot(p.name, p.label, p)
+
+        fun from(m: JsonMap): Spot? {
+            return Spot(m.str("id") ?: return null, m.str("name") ?: return null, Place.entries.firstOrNull { it.name == m.str("place") } ?: Place.PANTRY, m.strs("photos"))
+        }
+    }
+}
+
+/** Something the person wrote about a recipe while cooking it. `step` counts from 0; null is about the whole recipe. */
+data class RecipeNote(val id: String, val text: String, val day: Int, val step: Int? = null) {
+    fun json(): JsonMap = mapOf("id" to id, "text" to text, "day" to day, "step" to step)
+
+    companion object {
+        fun from(m: JsonMap): RecipeNote? {
+            return RecipeNote(m.str("id") ?: return null, m.str("text") ?: return null, m.int("day") ?: 0, m.int("step"))
         }
     }
 }
@@ -243,13 +280,30 @@ data class Kitchen(
     /** Suggestions the person waved away, until the day given. */
     val notNow: Map<String, Int> = emptyMap(),
     val settings: Settings = Settings(),
+    /** The places in the kitchen the person named, and the pictures of them. */
+    val spots: List<Spot> = emptyList(),
+    /** The spot each food was last put in: the next one goes there by itself. */
+    val where: Map<String, String> = emptyMap(),
+    /** Notes on recipes, by recipe. */
+    val notes: Map<String, List<RecipeNote>> = emptyMap(),
+    /** Receipts and files added lately, and the day, to notice one that's added twice. */
+    val seen: Map<String, Int> = emptyMap(),
 ) {
+    /** The pantry, fridge or freezer itself, with its pictures. */
+    fun spot(p: Place): Spot = spots.firstOrNull { it.id == p.name } ?: Spot.of(p)
+
+    fun spot(id: String?): Spot? = if (id == null) null else spots.firstOrNull { it.id == id }
+
+    /** The spots inside a place, not the place itself. */
+    fun spotsIn(p: Place): List<Spot> = spots.filter { it.place == p && !it.whole }
+
     fun json(): JsonMap = linkedMapOf(
         "app" to "Kitchen Confidential", "version" to VERSION,
         "packs" to packs.map { it.json() }, "foods" to foods.map { it.json() }, "keep" to keep, "learned" to learned.mapValues { it.value.json() },
         "groceries" to groceries.map { it.json() }, "events" to events.map { it.json() }, "snaps" to snaps.map { it.json() }, "favorites" to favorites, "hidden" to hidden,
         "made" to made.mapValues { mapOf("times" to it.value.times, "last" to it.value.last) }, "mySwaps" to mySwaps.map { it.json() }, "swapsOff" to swapsOff,
         "avoid" to mapOf("foods" to avoid.foods, "allergens" to avoid.allergens.map { it.name }, "words" to avoid.words), "notNow" to notNow, "settings" to settings.json(),
+        "spots" to spots.map { it.json() }, "where" to where, "notes" to notes.mapValues { (_, l) -> l.map { it.json() } }, "seen" to seen,
     )
 
     companion object {
@@ -267,6 +321,9 @@ data class Kitchen(
                 avoid = Avoid(av.strs("foods").toSet(), av.strs("allergens").mapNotNull { n -> Allergen.entries.firstOrNull { it.name == n } }.toSet(), av.strs("words").toSet()),
                 notNow = m["notNow"].asMap().orEmpty().mapNotNull { (k, v) -> (v as? Double)?.let { k to it.toInt() } }.toMap(),
                 settings = m["settings"].asMap()?.let { Settings.from(it) } ?: Settings(),
+                spots = m.maps("spots").mapNotNull { Spot.from(it) }, where = m["where"].asMap().orEmpty().mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap(),
+                notes = m["notes"].asMap().orEmpty().mapValues { (_, v) -> v.asList().orEmpty().mapNotNull { x -> x.asMap()?.let { RecipeNote.from(it) } } }.filterValues { it.isNotEmpty() },
+                seen = m["seen"].asMap().orEmpty().mapNotNull { (k, v) -> (v as? Double)?.let { k to it.toInt() } }.toMap(),
             )
         }
     }

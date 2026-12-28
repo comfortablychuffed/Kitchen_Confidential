@@ -24,7 +24,8 @@ data class Ing(
 ) {
     fun amount(times: Double = 1.0): String {
         val a = amt ?: return ""
-        val s = Amt(a.n * times, a.u).show()
+        // As written when it isn't scaled: 4 tbsp stay 4 tbsp.
+        val s = (if (times == 1.0) a else Amt(a.n * times, a.u).cook()).show()
         return if (each != null) "$s (${each.show()})" else s
     }
 }
@@ -36,6 +37,34 @@ data class Step(val spans: List<Span>, val part: String? = null, val note: Boole
     val text: String get() = spans.joinToString("") { it.text }
     /** The "Get out 2 eggs, 1 cup milk." that Cook.write puts first: the list, not something to do. */
     val gather: Boolean get() = spans.firstOrNull()?.text == "Get out " && spans.any { it.ing >= 0 } && spans.drop(1).all { it.ing >= 0 || it.text.trim() in setOf(",", ".") }
+
+    /** A long paragraph as pieces of a few sentences each; a normal step as it is. */
+    fun pieces(long: Int = 380, about: Int = 200): List<Step> {
+        if (text.length <= long) return listOf(this)
+        val out = ArrayList<Step>()
+        var now = ArrayList<Span>()
+        var size = 0
+        fun cut() { if (now.any { it.text.isNotBlank() }) out.add(copy(spans = now)); now = ArrayList(); size = 0 }
+        for (s in spans) {
+            if (s.ing >= 0 || s.seconds > 0) { now.add(s); size += s.text.length; continue }
+            var from = 0
+            // A sentence ends at ". A", not in "1.5" or "approx. 5".
+            for (m in ends.findAll(s.text)) {
+                val to = m.range.last + 1
+                if (size + to - from < about) continue
+                now.add(Span(s.text.substring(from, to).trimEnd()))
+                cut()
+                from = to
+            }
+            val rest = s.text.substring(from).let { if (now.isEmpty()) it.trimStart() else it }
+            if (rest.isNotEmpty()) { now.add(Span(rest)); size += rest.length }
+        }
+        // A last crumb ("Enjoy!") stays with what's before it.
+        if (out.isNotEmpty() && size < 40) out[out.size - 1] = out.last().let { it.copy(spans = it.spans + Span(" ") + now) } else cut()
+        return out
+    }
+
+    private companion object { val ends = Regex("[.!?][)\"”]?\\s+(?=[\\p{Lu}(])") }
 }
 
 data class Recipe(
@@ -54,7 +83,27 @@ data class Recipe(
 ) {
     /** What there is to do, without the list of ingredients. */
     val method: List<Step> get() = steps.filter { !it.gather }
+
+    /**
+     * The method as things to check off one by one. A step that's really a whole paragraph is cut
+     * between sentences; `step` is still the number of the one it came from. Remarks go with what's before them.
+     */
+    val tasks: List<Task> get() {
+        val out = ArrayList<Task>()
+        var n = -1
+        for (s in method) {
+            if (s.note) { if (out.isEmpty()) out.add(Task(-1, s, listOf(s.text))) else out[out.size - 1] = out.last().let { it.copy(notes = it.notes + s.text) }; continue }
+            n++
+            for (x in s.pieces()) out.add(Task(n, x))
+        }
+        // A remark before the first step belongs to the first step.
+        if (out.size > 1 && out[0].step < 0) { val first = out.removeAt(0); out[0] = out[0].copy(notes = first.notes + out[0].notes) }
+        return out
+    }
 }
+
+/** One thing to do and check off. */
+data class Task(val step: Int, val does: Step, val notes: List<String> = emptyList())
 
 /**
  * Recipes are kept as Cooklang files (https://cooklang.org): plain text anyone can read, where
@@ -379,6 +428,36 @@ object Cook {
         val note = listOf(l.note, if (l.optional && !l.note.contains("optional", true)) "optional" else "").filter { it.isNotBlank() }.joinToString("; ")
         return "@$name{$q}" + if (note.isEmpty()) "" else "(${note.replace('(', '[').replace(')', ']').replace('\n', ' ')})"
     }
+
+    // ---- recipes that come as text ------------------------------------------------------------
+
+    private val marked = Regex("@[^\\s@{][^@{\\n]*\\{[^}\\n]*\\}")
+    private val heading = Regex("(?m)^---[ \\t]*\\n(?:(?!---)[^\\n]*\\n){0,12}?title:")
+
+    /** Is this a recipe file ("@ground beef{1%lb}"), and not just any text? */
+    fun looks(text: String): Boolean = marked.containsMatchIn(text)
+
+    /**
+     * The recipe files in a text. An assistant asked for one may put it in a code block, talk
+     * before and after it, or give several at once; this keeps just the recipes.
+     */
+    fun files(text: String): List<String> {
+        val t = text.replace("\r\n", "\n").replace('\r', '\n').removePrefix("\ufeff")
+        // Inside ``` marks there's only the file.
+        val fenced = Regex("(?ms)^[ \\t]*```[^\\n]*\\n(.*?)^[ \\t]*```").findAll(t).map { it.groupValues[1] }.filter { looks(it) }.toList()
+        return (fenced.ifEmpty { listOf(t) }).flatMap { split(it) }.map { it.trim() + "\n" }.filter { looks(it) }
+    }
+
+    /** One text with several recipes in it, cut where each one's heading starts. */
+    private fun split(t: String): List<String> {
+        val at = heading.findAll(t).map { it.range.first }.toList()
+        if (at.isEmpty()) return listOf(t)
+        return at.mapIndexed { i, from -> t.substring(from, at.getOrElse(i + 1) { t.length }) }
+    }
+
+    /** The recipe with the person's own notes at the end, for sending it to someone. */
+    fun withNotes(text: String, notes: List<RecipeNote>): String = if (notes.isEmpty()) text else
+        text.trimEnd() + "\n\n" + notes.joinToString("\n\n") { n -> "> " + (n.step?.let { "Step ${it + 1}: " } ?: "Note: ") + n.text.replace(Regex("\\s+"), " ").replace(Regex("[@#~{}]"), " ") } + "\n"
 
     private fun safe(s: String) = s.replace(Regex("[@#~{}|/\\n]"), " ").replace(Regex("\\s+"), " ").trim()
 }
