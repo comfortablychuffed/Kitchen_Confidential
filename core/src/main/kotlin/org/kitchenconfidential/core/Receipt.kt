@@ -139,7 +139,7 @@ object Receipts {
     private const val MONEY = "(\\d{1,4})\\s?[.,]\\s?(\\d{2})(?!\\d)"
     private val dollars = Regex("\\$\\s?(\\d{1,3}(?:,\\d{3})+|\\d{1,5})(?:\\s?[.,]\\s?(\\d{2})(?!\\d)|\\s(\\d{2})(?![\\d.]))?")
     private val qty = Regex("\\b(?:qty|quantity)\\b\\.?\\s*:?\\s*(\\d{1,3})(?![\\d.])", RegexOption.IGNORE_CASE)
-    private val summary = Regex("^(?:order |estimated |sub ?|grand |item )?(?:sub ?total|total|tax(?:es)?)\\b|^items? \\(\\d+\\)|^(?:sales |state |local |food )?tax\\b|^savings\\b|^you saved|^payment|^order (?:summary|total)|^price details|^(?:delivery|bag|service|driver|basket|pickup) (?:fee|tip)|^fees?\\b|^tip\\b|^free delivery|^ending in|^temporary|^refund(?:ed)? total|^gift card|^walmart cash|^sam'?s cash|^credit card|^charged|^balance|^amount", RegexOption.IGNORE_CASE)
+    private val summary = Regex("^(?:order |estimated |sub ?|grand |item )?(?:sub ?total|total(?=\\W*(?:\\$|\\(|$)| (?:savings|paid|charged|for|items?|before|after|due|amount|tax|cost|price|refund)|\\W+\\d+[.,]\\d{2}$)|tax(?:es)?)\\b|^items? \\(\\d+\\)|^(?:sales |state |local |food )?tax\\b|^savings\\b|^you saved|^payment|^order (?:summary|total)|^price details|^(?:delivery|bag|service|driver|basket|pickup) (?:fee|tip)|^fees?\\b|^tip(?=\\W*(?:\\$|\\d|$))|^free delivery|^ending in|^temporary|^refund(?:ed)? total|^gift card|^walmart cash|^sam'?s cash|^credit card|^charged|^balance(?! bar)|^amount", RegexOption.IGNORE_CASE)
 
     /** Is this text a receipt or an order, and not a recipe or a list? */
     fun looks(text: String): Boolean {
@@ -196,11 +196,15 @@ object Receipts {
     private val gone = Regex("unavailable|out of stock|not available|not received|cancel(?:l)?ed|refunded|couldn'?t (?:get|find)|sold out", RegexOption.IGNORE_CASE)
     private val part = Regex("^(?:\\d+\\s+)?(?:items? )?(?:shopped|weight[- ]adjusted|substitut\\w+|substitutions?|delivered|received|picked up|unavailable(?: items?)?|out of stock|cancel(?:l)?ed|refunded|not available|items? (?:delivered|received|shipped)|items?|products?)(?: \\(?\\d+\\)?)?:?$", RegexOption.IGNORE_CASE)
     private val junk = Regex(
-        "^(?:order ?(?:#|number|details|again|placed|date)|\\d{1,2}:\\d{2}|delivery (?:from|to|address|instructions)|delivered\\b|deliver(?:s|y) by|pick ?up\\b(?! truck)|curbside|shipping|shipped|ship to|arriv|return|review|write a|buy (?:it )?again|add to|add$|remove|reorder|view|see (?:all|more|details|less)|show (?:more|less)|track|get help|help$|start a|sold by|seller|complete,?|current,?|placed|shopping|on the way|purchase history|my items|hi,|hello|thanks|thank you|store location|club location|edit|share|print|download|captured|unit price|price per|snap|ebt|best seller|rollback|reduced price|clearance|popular pick|from savings|was \\$|member savings|instant savings|you save|gift eligible|bought|times? purchased|home|search|account|cart|menu|back|next|close|continue|rate|tell us|how was|receipt|barcode|membership|return eligible|final price|avg$|each$|ea\\.?$|protection|warranty|continue shopping|today|yesterday|cards?$|lte$|5g$|wi-?fi|\\d{1,3}%$)",
+        "^(?:order ?(?:#|number|details|again|placed|date)|\\d{1,2}:\\d{2}|delivery (?:from|to|address|instructions)|delivered\\b|deliver(?:s|y) by|pick(?:ed)? ?up\\b(?! truck)|ready (?:for|by|at)\\b|curbside|in-?\\s?(?:store|club) (?:purchase|pick)|shipping\\b|shipped|ship to|arriv(?:es|ed|al|ing)|returns?\\b|reviews?\\b|write a|buy (?:it )?again|add to|remove\\b|reorder|view\\b|see (?:all|more|details|less)|show (?:more|less)|track\\b|get help|need help|chat\\b|start (?:a\\b|return)|leave (?:a\\b|feedback)|sold (?:and shipped )?by|fulfilled by|shopped by|free (?:returns?|shipping|pick ?up|delivery|\\d+[- ]day)|\\d+ (?:of \\d+ )?items?\\b(?: \\w+)?$|subscri(?:be|ption)|digital (?:receipt|coupon)|seller\\b|(?:complete|current|placed|shopping|hello|hi|thanks)(?:,|\\W*$)|placed on|on the way|purchase history|my items|your (?:\\w+ )?(?:items?|orders?|receipt|purchase|delivery|pick ?up|package|driver|shopper|substitut)|(?:items?|products?|description)(?: (?:name|description|no\\.?|number|#|qty|quantity|unit|price|each|cost|ext(?:ended)?\\.?|total|amount|sku|upc))+$|(?:allow|don'?t|do not|no) (?:allow )?substitut|thanks for|thank you|(?:store|club) location|edit (?:order|items?)|print (?:receipt|invoice|order)|download\\b|captured|unit price|price per|priced per|snap\\b(?! ?pea)|ebt\\b|item ?(?:#|no\\.? ?\\d|number|id)|sku\\b|upc\\b|best ?(?:seller|match)|rollback|reduced price|clearance|popular pick|from savings|was \\$|member savings|instant savings|you save|gift eligible|bought\\b|times? purchased|rate (?:it|this|your|the|items?|order)|tell us|how was|receipt\\b|barcode\\b|membership\\b|return eligible|final price|ea\\.?$|protection plan|warranty|continue shopping|today\\b|yesterday\\b|wi-?fi|\\d{1,3}%$|(?:add|help|edit|share|print|home|search|account|cart|menu|back|next|close|continue|rate|cards?|avg|each|lte|5g|protection|shop|orders?|deals|save|more|options|price|(?:item|total|unit) price|departments)\\W*$|skip to|you (?:might|may) also|recommended|similar items|frequently)",
         RegexOption.IGNORE_CASE,
     )
+    /** What kind of a thing it is, on a line of its own: "Flavor: Original", "Multipack Quantity: 1". */
+    private val sort = Regex("^(multi-?pack quantity|pack(?:age)? (?:quantity|size)|size|(?:actual )?colou?r|flavou?r|scent|style|variant|count(?: per pack)?|condition|model)\\s?:\\s*(.*?)\\s*(?=\\b(?:qty|quantity)\\b|\\$|$)", RegexOption.IGNORE_CASE)
+    /** A size or a weight with nothing else on the line. */
+    private val only = Regex("^(\\d+(?:\\.\\d+)?)\\s?-?\\s?(fl\\.? ?oz|oz|lbs?|kg|g|ct|count|pk|pack|gal|gallon|qt|l|ml)\\.?$", RegexOption.IGNORE_CASE)
 
-    private class Line2(var name: String) { var count: Int? = null; var total: Double? = null; var each: Double? = null; var weight: Amt? = null; var rows = 1; var gone = false; var food: Boolean? = null }
+    private class Line2(var name: String) { var count: Int? = null; var total: Double? = null; var each: Double? = null; var weight: Amt? = null; var rows = 1; var gone = false; var food: Boolean? = null; /** The price just above the name. */ var above: Double? = null }
 
     private fun page(lines: List<String>): List<Bought> {
         val out = ArrayList<Line2>()
@@ -215,11 +219,32 @@ object Receipts {
         val beside = lines.count { l -> dollars.containsMatchIn(l) && words(bare(l)) && !summary.containsMatchIn(l) && !junk.containsMatchIn(l) }
         val below = lines.count { l -> dollars.containsMatchIn(l) && !words(bare(l)) }
         val inline = beside > below
+        /** "Total" before this line is for one of the things; after it, for the order. */
+        val last = lines.indexOfLast { qty.containsMatchIn(it) }
+        /** A price that hasn't had a name after it yet. */
+        var loose: Double? = null
+        var above = false
 
-        for (raw in lines) {
-            val r = raw.trim()
-            if (part.matches(r)) { now = null; over = false; missing = gone.containsMatchIn(r); continue }
-            if (summary.containsMatchIn(r)) { now = null; over = true; continue }
+        for ((i, raw) in lines.withIndex()) {
+            var r = raw.trim()
+            if (part.matches(r)) { now = null; over = false; loose = null; missing = gone.containsMatchIn(r); continue }
+            sort.find(r)?.let { m ->
+                // "Size: 128 fl oz" only says something when the name doesn't.
+                now?.let { if (Regex("size|count", RegexOption.IGNORE_CASE).containsMatchIn(m.groupValues[1]) && size(it.name).first == null) it.name = it.name.trimEnd(',', ' ') + ", " + m.groupValues[2] + (if (m.groupValues[2].all { c -> c.isDigit() }) " count" else "") }
+                r = r.substring(m.range.last + 1).trim()
+            }
+            if (r.isEmpty() || isStore(r)) continue
+            only.find(r)?.let { m ->
+                now?.let { n ->
+                    val u = U.of(m.groupValues[2].lowercase())
+                    if (size(n.name).first == null) n.name = n.name.trimEnd(',', ' ') + ", $r"
+                    // "Tray, 4.7 - 6.1 lb" and then "5.21 lb": what this one weighed.
+                    else if (n.weight == null && (n.count ?: 1) == 1 && '.' in m.groupValues[1] && u?.kind == Kind.MASS && Regex("\\d ?- ?\\d|\\bper (?:lb|pound)", RegexOption.IGNORE_CASE).containsMatchIn(n.name)) n.weight = Amt(m.groupValues[1].toDouble(), u)
+                }
+            }
+            if (only.matches(r)) continue
+            val sum = summary.containsMatchIn(r)
+            if (sum && (i > last || now?.count == null || !dollars.containsMatchIn(r))) { now = null; loose = null; if (i > last) over = true; continue }
             if (over) { if (!qty.containsMatchIn(r)) continue else over = false }
             if (dates.any { d -> d.find(r)?.let { it.value.length >= r.length - 6 } == true }) continue
             if (Regex("^(?:original(?:ly)?(?: ordered| item)?|you ordered|requested)\\b:?", RegexOption.IGNORE_CASE).find(r)?.also { x -> if (!words(bare(r.substring(x.range.last + 1)))) asked = true } != null) continue
@@ -238,30 +263,50 @@ object Receipts {
             if (Regex("^(?:final |approx\\.? |est\\.? )?(?:weight|wt)\\b", RegexOption.IGNORE_CASE).containsMatchIn(r) && !dollars.containsMatchIn(r)) continue
             if (junk.containsMatchIn(r)) { if (Regex("^was\\b|savings", RegexOption.IGNORE_CASE).containsMatchIn(r)) continue; if (!dollars.containsMatchIn(r)) continue }
 
-            val q = qty.find(r)?.groupValues?.get(1)?.toIntOrNull() ?: Regex("^(\\d{1,2}) ?x\\b|^x ?(\\d{1,2})\\b", RegexOption.IGNORE_CASE).find(r)?.let { m -> (m.groupValues[1].ifEmpty { m.groupValues[2] }).toIntOrNull() }
+            val q = qty.find(r)?.groupValues?.get(1)?.toIntOrNull() ?: Regex("^(\\d{1,2}) ?(?:x\\b|[×@] ?(?=\\$))|^x ?(\\d{1,2})\\b", RegexOption.IGNORE_CASE).find(r)?.let { m -> (m.groupValues[1].ifEmpty { m.groupValues[2] }).toIntOrNull() }
             // "Qty 10.500 gal" is fuel.
             if (Regex("\\bqty \\d+\\.\\d+ ?gal", RegexOption.IGNORE_CASE).containsMatchIn(r)) { out.remove(n); now = null; continue }
             val per = Regex("(?:/|per |^)\\s?(?:lb|oz|fl oz|ea|each|ct|count|100)\\b|\\bea\\.?$|\\beach$|¢", RegexOption.IGNORE_CASE).containsMatchIn(r)
             val money = dollars.findAll(r).map { amount(it) }.toList()
-            val text = bare(r).takeIf { words(it) && !junk.containsMatchIn(it) }
+            var text = if (sum) null else bare(r).takeIf { words(it) && !junk.containsMatchIn(it) }
+            // A table: "Whole Milk 1 gal  2  $3.12  $6.24".
+            val row = if (money.size == 2) (q?.toDouble() ?: text?.let { Regex(" (\\d{1,3})$").find(it)?.groupValues?.get(1)?.toDouble() })?.takeIf { abs(it * money[0] - money[1]) < 0.02 }?.toInt() else null
+            if (row != null && q == null) text = text?.replace(Regex(" \\d{1,3}$"), "")
             if (text != null && !(per && money.isNotEmpty() && text.length < 12)) {
                 val done = n != null && (n.count != null || n.total != null || n.weight != null)
                 val goesOn = n != null && n.rows < 5 && (!done || (inline && n.count == null && money.isEmpty()))
-                if (goesOn && n != null) { n.name += " " + text; n.rows++ } else now = Line2(text).also { it.gone = missing || asked; asked = false; out.add(it) }
-            }
+                if (goesOn && n != null) { n.name += " " + text; n.rows++ } else now = Line2(text).also { it.gone = missing || asked; asked = false; if (money.isEmpty()) it.above = loose; out.add(it) }
+                loose = null
+            } else if (money.isNotEmpty() && !per && !sum) { loose = money[0]; if (now == null) above = true }
             val to = now ?: continue
             if (q != null && q in 1..200) to.count = q
-            if (money.isNotEmpty()) {
+            if (row != null && to.total == null) { to.count = row; to.each = money[0]; to.total = money[1] }
+            else if (money.isNotEmpty()) {
                 if (per && money.size == 1) to.each = to.each ?: money[0]
                 else if (to.total == null) to.total = money[0]
                 // "$10.50, Qty 2, $21.00": the first was for one.
                 else if (to.total!! * (to.count ?: 1) in money[0] - 0.02..money[0] + 0.02) { to.each = to.total; to.total = money[0] }
             }
         }
+        // Some pages have the price first, then the name. Read the usual way, each would get the next one's.
+        if (above && out.isNotEmpty() && out.all { it.above != null }) for (l in out) l.total = l.above
+        // Is "$0.86" next to "Qty 3" for one of them, or for all three? What the order comes to tells.
+        val stated = lines.indices.filter { Regex("total", RegexOption.IGNORE_CASE).containsMatchIn(lines[it]) }.flatMap { i -> dollars.findAll(lines[i]).toList().ifEmpty { lines.getOrNull(i + 1)?.let { dollars.findAll(it).toList() }.orEmpty() } }.map { amount(it) }
+        val came = out.filter { !it.gone && it.total != null }
+        fun all(l: Line2) = if (l.each == null && l.weight == null) l.total!! * (l.count ?: 1) else l.total!!
+        fun fits(d: Double) = stated.any { abs(it - d) < 0.015 }
+        if (!fits(came.sumOf { it.total!! }) && fits(came.sumOf { all(it) })) for (l in came) l.total = cents(all(l))
         return out.filter { it.name.count { c -> c.isLetter() } >= 3 && (it.count != null || it.total != null || it.weight != null) }.map { l ->
             val c = if (l.weight != null) 1 else l.count ?: 1
-            Bought(l.name.trim(), count = c, price = l.total?.let { cents(it / c) } ?: l.each, weight = l.weight, food = l.food, missing = l.gone)
+            // Some pages show the names as the register has them: "GV WHL MLK".
+            Bought(l.name.trim(), count = c, price = l.total?.let { cents(it / c) } ?: l.each, weight = l.weight, food = l.food, missing = l.gone, short = !Regex("[a-z]{3}").containsMatchIn(l.name))
         }
+    }
+
+    /** The store's sign at the top, and not something bought. */
+    private fun isStore(line: String): Boolean {
+        val x = Names.fold(line).lowercase().filter { it.isLetter() }
+        return lists.stores.any { (_, name) -> x.startsWith(name.lowercase().filter { it.isLetter() }) && x.drop(name.count { it.isLetter() }) in setOf("", "com", "supercenter", "receipt", "purchase", "order") }
     }
 
     /** "$3.48", "$3 48", "$348" (the small cents run together), "$1,204.10". */
@@ -278,7 +323,7 @@ object Receipts {
     private val end = Regex("^(.*?)\\s*(-)?\\s?\\$?\\s?$MONEY\\s?(-)?\\s?([A-Z*]{0,2})\\s?(-)?$")
     private val stop = Regex("^\\W*(?:sub ?-?total|s[uo]b[tl]otal|total\\b|\\*+ ?total|balance|bal due|amount due)", RegexOption.IGNORE_CASE)
     private val skip = Regex(
-        "\\b(?:tax ?\\d?|tend(?:er)?|change due|change|visa|debit|credit|mastercard|cash|account|approval|auth|ref ?#|trans|terminal|items? sold|item count|you saved|savings?|regular price|card price|reg price|bottle dep|deposit|crv|bag fee|fee|points|rewards?|loyalty|member ?#|membership|cashier|manager|mgr|store ?#|store|st#|op#|te#|tr#|tc#|phone|save money|live better|thank you|www|http|signature|aid|feedback|survey|id ?#|coupon total|net |purchase|payment|ebt|snap|fs total)\\b",
+        "^tend(?:er)?\\b|\\b(?:tax ?\\d?|(?:card|cash|gc|mc) tend(?:er)?|change due|change|visa|debit|credit|mastercard|cash|account|approval|auth|ref ?#|trans|terminal|items? sold|item count|you saved|savings?|regular price|card price|reg price|bottle dep|deposit|crv|bag fee|fee|points|rewards?|loyalty|member ?#|membership|cashier|manager|mgr|store ?#|store|st#|op#|te#|tr#|tc#|phone|save money|live better|thank you|www|http|signature|aid|feedback|survey|id ?#|coupon total|net |purchase|payment|ebt|snap(?! ?pe?a)|fs total)\\b",
         RegexOption.IGNORE_CASE,
     )
     /** Never an item, even with numbers on it: the store's own lines at the top. */
@@ -287,6 +332,31 @@ object Receipts {
     private val weighed = Regex("(\\d{1,3}[.,]\\s?\\d{1,3})\\s*(LBS?|KG|OZ|1b|Ib)\\b\\.?\\s*(?:@|AT|X)?", RegexOption.IGNORE_CASE)
     private val offFood = Regex("^(?:household|gen(?:eral)? ?(?:merch\\w*|mdse)|gm|health.*beauty|hba|hbc|pet|pets|apparel|pharmacy|floral|electronics|cleaning|cleaning supplies|paper goods|paper products|paper)$", RegexOption.IGNORE_CASE)
     private val onFood = Regex("^(?:grocery|produce|meat|dairy|frozen(?: foods?)?|deli|bakery|seafood|refrig\\w*|beverages?|snacks)$", RegexOption.IGNORE_CASE)
+
+    private val pays = Regex("^\\$? ?$MONEY ?-? ?[A-Z]{0,2}$")
+    private val counts = Regex("^[\\dOoIlSB]{9,14} ?[A-Z]{0,2}$")
+    private val about = Regex("^(?:YOUR )?(?:ORDER|INVOICE|RECEIPT|TRANSACTION|CONFIRMATION|MEMBER(?:SHIP)?|TRACKING|PHONE)\\b ?(?:#|:|NO\\b|NUM|ID\\b|DATE|\\d)")
+
+    /** Text copied from a page can have a register's line in pieces: the name, its number, its price. */
+    private fun inOnePiece(l: List<String>): List<String> {
+        val out = ArrayList<String>()
+        for (x in l) {
+            val up = out.lastOrNull()?.uppercase()
+            // "2.42 LB @ 1 LB /0.58" and "4 AT 1 FOR 0.86" have one price already; what it came to is still missing.
+            val scale = up?.let { weighed.find(it) }?.takeIf { it.range.first <= 3 }
+            val open = up != null && when (Regex(MONEY).findAll(if (scale != null) up.substring(scale.range.last + 1) else up).count()) { 0 -> true; 1 -> scale != null || (many.find(up)?.range?.first ?: 9) <= 6; else -> false }
+            val y = x.uppercase().trim()
+            if (open && (pays.matches(y) || (counts.matches(y) && code(up!!) == null && up.count { it.isLetter() } >= 3))) out[out.size - 1] += " $x" else out.add(x)
+        }
+        return out
+    }
+
+    /** A table's line: "LARGE EGGS 24 CT  2  $9.84" and what it comes to, or the price first and then how many. */
+    private fun tabled(name: String, price: Double): Pair<String, Int>? {
+        val a = Regex("^(.*[A-Z)%].*?) (\\d{1,3}) (?:@ ?|X )?\\$? ?(\\d{1,4}\\.\\d{2})$").find(name)?.let { Triple(it.groupValues[1], it.groupValues[2].toInt(), it.groupValues[3].toDouble()) }
+        val b = a ?: Regex("^(.*[A-Z)%].*?) \\$? ?(\\d{1,4}\\.\\d{2}) (?:X )?(\\d{1,3})$").find(name)?.let { Triple(it.groupValues[1], it.groupValues[3].toInt(), it.groupValues[2].toDouble()) } ?: return null
+        return if (b.second in 1..200 && abs(b.second * b.third - price) < 0.02) b.first to b.second else null
+    }
 
     private class Till(var name: String, val code: String?, var flag: Boolean?, var total: Double?) { var count = 1; var weight: Amt? = null; var out = false }
 
@@ -314,10 +384,11 @@ object Receipts {
         /** A name with no price yet: "WT GRAPES", weighed on the next line. */
         var alone: String? = null
         val sams = Regex("^(?:[A-Z] )?\\d{5,10} \\S").let { r -> lines.count { r.containsMatchIn(it) } } >= 2
-        for (raw in lines) {
+        for (raw in inOnePiece(lines)) {
             val r = raw.uppercase().replace(Regex("\\s+"), " ").trim()
-            if (stop.containsMatchIn(r.replace('0', 'O'))) { over = true; continue }
-            if (header.containsMatchIn(r) && end.find(r) == null) continue
+            // "TOTAL 2% YOGURT 068954400123" has an item's number, so it's one.
+            if (stop.containsMatchIn(r.replace('0', 'O')) && (code(r)?.code?.length ?: 0) < 9) { over = true; continue }
+            if ((header.containsMatchIn(r) || about.containsMatchIn(r)) && end.find(r) == null) continue
             if (Regex("VOID(?:ED)? (?:ENTRY|ITEM)|^\\*+ ?VOID").containsMatchIn(r)) { voids = true; continue }
             if (offFood.matches(r)) { aside = true; continue }
             if (onFood.matches(r)) { aside = false; continue }
@@ -388,13 +459,14 @@ object Receipts {
                     if (Regex("(?:^|[\\dK ])F\\b").containsMatchIn(coded.after) || coded.after == "F" || Regex("\\d(?:K|X)?F$").containsMatchIn(left)) flag = true else if (tail.isEmpty()) flag = null
                 }
             } else name = left.replace(Regex("\\s+(?:F|FS|T|B|N|X)$"), "")
-            val times = Regex("^(\\d{1,2}) ?QTY |^(\\d{1,2}) ?X (?=[A-Z])").find(name)?.also { name = name.substring(it.range.last + 1) }?.let { (it.groupValues[1] + it.groupValues[2]).toInt() } ?: 1
+            val times = price?.let { tabled(name, it) }?.also { name = it.first }?.second
+                ?: Regex("^(\\d{1,2}) ?QTY |^(\\d{1,2}) ?X (?=[A-Z])").find(name)?.also { name = name.substring(it.range.last + 1) }?.let { (it.groupValues[1] + it.groupValues[2]).toInt() } ?: 1
             name = mend(name.replace(Regex("^[^A-Z0-9]+|[^A-Z0-9%)]+$"), "").trim())
             if (name.count { it.isLetter() } < 2) continue
             if (voids) { voids = false; out.removeAll { it.code != null && it.code == number }; continue }
             val t = Till(name, number, flag, price)
             t.out = aside
-            t.count = times.coerceIn(1, 99)
+            t.count = times.coerceIn(1, 200)
             ahead?.let { (n, each, amt) ->
                 if (price != null && amt != null) t.weight = amt
                 else if (price != null && abs(n * each - price) < 0.02) t.count = n
@@ -460,7 +532,7 @@ object Receipts {
 
     /** "GV HVY CRM 32Z" -> "Great Value heavy cream 32 oz". Words it doesn't know stay as they are. */
     fun spell(printed: String): String {
-        val w = Names.fold(printed).lowercase().replace("&", " ").replace(Regex("[^a-z0-9.%#'/ ]+"), " ").replace(Regex("(?<=[a-z])/|/(?=[a-z])"), " ").split(' ').filter { it.isNotEmpty() }
+        val w = Names.fold(printed).lowercase().replace(Regex("(?<![\\d.])(\\d+(?:\\.\\d+)?) (?=(?:oz|lbs?|ct|pk|gal|qt|pt|ml|kg|dz)\\b)"), "$1").replace("&", " ").replace(Regex("[^a-z0-9.%#'/ ]+"), " ").replace(Regex("(?<=[a-z])/|/(?=[a-z])"), " ").split(' ').filter { it.isNotEmpty() }
         val out = ArrayList<String>()
         var i = 0
         while (i < w.size) {
@@ -511,7 +583,8 @@ object Receipts {
         val packs = found.firstOrNull { it.second in setOf("pack", "pk", "cans", "can", "bottles", "cartons", "cups", "pouches") }?.first?.toInt()?.takeIf { it in 2..48 } ?: 1
         val pieces = found.firstOrNull { it.second in setOf("count", "ct", "each", "pc", "piece", "pieces") }?.first
         // "5.3 oz, 4 Count" is four cups of that; "20 oz, 10 Count" is ten tortillas that weigh 20 oz.
-        val cups = amt != null && pieces != null && pieces in 2.0..60.0 && amt.n * amt.u.base <= 8.05 * U.OZ.base
+        // And a case of water, 40 bottles of 16.9 fl oz, is one package with all of them.
+        val cups = amt != null && pieces != null && pieces in 2.0..60.0 && amt.n * amt.u.base <= (if (amt.u.kind == Kind.VOLUME) 1010.0 else 8.05 * U.OZ.base)
         val dozen = found.firstOrNull { it.second == "dozen" }?.first
         return when {
             amt != null -> (if (cups) Amt(amt.n * pieces!!, amt.u) else amt) to packs
@@ -571,7 +644,8 @@ object Receipts {
             known?.food == LEAVE_OUT -> "Left out last time"
             known != null || scanned != null -> null
             notFood(if (b.short) spelled + " " + b.printed else b.printed, food) -> "Not food"
-            b.food == false && product == null && !(food != null && "rotisserie" in spelled.lowercase()) -> "Not marked as food"
+            // Weighed at the register, or with a produce number: that's food without the mark too.
+            b.food == false && product == null && plu == null && b.weight == null && !(food != null && "rotisserie" in spelled.lowercase()) -> "Not marked as food"
             else -> null
         }
         SetupRow(

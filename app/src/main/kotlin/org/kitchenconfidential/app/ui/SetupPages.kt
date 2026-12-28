@@ -143,7 +143,7 @@ fun SetupFilePage(start: List<SetupRow>, receipt: Receipt?, lines: List<String>,
             if (seen != null) item(key = "seen") {
                 Ticket(Modifier.padding(vertical = 8.dp)) {
                     Text("Added before", style = MaterialTheme.typography.titleMedium)
-                    Text("This receipt was added ${Days.near(seen, today)}. Adding it again puts everything in the kitchen twice.", style = MaterialTheme.typography.bodyMedium)
+                    Text("This receipt was added ${Days.near(seen, today)}." + if (take.isEmpty()) "" else " Adding it again puts ${if (take.size == 1) "this" else "these"} in the kitchen twice.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
             item(key = "how") { Note((if (rows.size == 1) "1 item. " else "${rows.size} items. ") + "Tap one to fix it, untick what shouldn't go in." + if (here > 0) " ${if (here == 1) "1 is" else "$here are"} in the kitchen already, added since that day, so ${if (here == 1) "it's" else "they're"} left out." else "") }

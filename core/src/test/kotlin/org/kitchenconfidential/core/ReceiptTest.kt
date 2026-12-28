@@ -265,4 +265,121 @@ class ReceiptTest {
         assertEquals(0.86, act.prices(k, "black-bean")[0].price, 0.001)
         assertEquals(Receipts.mark(Receipts.read(delivery.trimIndent().lines(), today)), Receipts.mark(Receipts.read(delivery.trimIndent().lines(), today)))
     }
+
+    @Test fun aPageWithMoreAboutEachThing() {
+        val r = rows("""
+            Dec 24, 2026 order
+            Your items were delivered
+            12 items received
+            Great Value Whole Vitamin D Milk
+            Size: 128 fl oz
+            Multipack Quantity: 1
+            Qty 1
+            ${'$'}3.12
+            Add to cart
+            Boneless, Skinless Chicken Breasts, 4.7 - 6.1 lb Tray
+            5.21 lb
+            ${'$'}13.86
+            ${'$'}2.66/lb
+            Marketside Fresh Organic Baby Spinach, 16 oz
+            Flavor: Original
+            Qty 1
+            ${'$'}4.18
+            Picked up on Dec 20
+            Item #980012345
+            Member's Mark 90/10 Lean Ground Beef, Priced Per Pound
+            ${'$'}23.10
+            Qty: 1
+            4.62 lb
+            Subtotal
+            ${'$'}44.26
+        """)
+        assertEquals(listOf("milk 1 x 128 fl oz 3.12", "chicken-breast 1 x 5.2 lb 13.86", "spinach 1 x 16 oz 4.18", "ground-beef 1 x 4⅝ lb 23.1"), r.map { it.short() })
+        assertEquals("Member's Mark 90/10 Lean Ground Beef", r[3].name)
+    }
+
+    @Test fun whatTheOrderComesToSaysWhatAPriceIsFor() {
+        val items = "Great Value Black Beans, 15 oz\nQty: 3\n%s\nKikkoman Soy Sauce, 15 fl oz\nQty: 1\n\$3.28\nTotal \$5.86"
+        // One can is $0.86; or three of them are $2.58. The same thing either way.
+        for (x in listOf("\$0.86", "\$2.58")) assertEquals(listOf("black-bean 3 x 15 oz 0.86", "soy-sauce 1 x 15 fl oz 3.28"), rows(items.format(x)).map { it.short() })
+    }
+
+    @Test fun namesThatLookLikeWordsOfThePage() {
+        val r = rows("""
+            Order total ${'$'}33.27
+            Items received (4)
+            Great Value Purified Drinking Water, 16.9 fl oz Bottles, 40 Count
+            Quantity: 2
+            Unit price: ${'$'}5.52
+            Total: ${'$'}11.04
+            Snapple Peach Tea, 16 fl oz, 6 Pack
+            Quantity: 1
+            Unit price: ${'$'}6.48
+            Total: ${'$'}6.48
+            Homestyle Buttermilk Biscuits, 8 Count
+            Quantity: 3
+            Unit price: ${'$'}1.98
+            Total: ${'$'}5.94
+            Total Raisin Bran Cereal, 16 oz
+            Quantity: 1
+            Unit price: ${'$'}4.93
+            Total: ${'$'}4.93
+            Subtotal: ${'$'}28.39
+            Driver tip: ${'$'}4.88
+            Total: ${'$'}33.27
+            You might also like
+            Hello Panda Cookies
+            ${'$'}2.50
+        """)
+        assertEquals(listOf("Great Value Purified Drinking Water", "Snapple Peach Tea", "Homestyle Buttermilk Biscuits", "Total Raisin Bran Cereal"), r.map { it.name })
+        assertEquals(listOf(2, 6, 3, 1), r.map { it.count })
+        assertEquals(listOf(5.52, 1.08, 1.98, 4.93), r.map { it.price })
+    }
+
+    @Test fun pricesAboveTheNames() {
+        val r = rows("""
+            Shopped (2)
+            ${'$'}3.12
+            Great Value Whole Vitamin D Milk, 128 fl oz
+            Qty 1
+            ${'$'}7.94
+            Great Value Sharp Cheddar Cheese Block, 16 oz
+            Qty 2
+            Weight-adjusted (1)
+            ${'$'}1.32
+            Fresh Bananas
+            2.4 lb
+            Qty 1
+            Subtotal
+            ${'$'}12.38
+        """)
+        assertEquals(listOf("milk 1 x 128 fl oz 3.12", "cheddar 2 x 16 oz 3.97", "banana 1 x 2⅜ lb 1.32"), r.map { it.short() })
+    }
+
+    @Test fun namesThatLookLikeTheEndOfAReceipt() {
+        assertEquals(
+            listOf("yogurt", "snap-pea", "heavy-cream"),
+            rows("WALMART\nTOTAL 2% YOG 068954400123 F 4.98 N\nSNAP PEAS 007874201239 F 2.98 N\nGV HVY CRM 32 007874208041 F 4.98 N\nSUBTOTAL 12.94\nTOTAL 12.94\nVISA TEND 12.94").map { it.food?.key },
+        )
+        assertEquals(
+            listOf("CHKN TENDER", "SNAP PEAS", "CASHEWS", "CAN CORN"),
+            rows("SAFEWAY\nGROCERY\nCHKN TENDER 5.98 S\nSNAP PEAS 2.99 S\nCASHEWS 7.49 S\n2 @ 1.25\nCAN CORN 2.50 S\nTAX 0.00\n**** BALANCE 18.96\nDEBIT TEND 18.96\nCHANGE 0.00").map { it.printed },
+        )
+    }
+
+    @Test fun aTable() {
+        val eggs = listOf("cooked-chicken 1 x 1 lb 4.98", "egg 2 x 24 9.84")
+        for (d in listOf("\$", "")) assertEquals(eggs, rows("Sam's Club\nOrder number 10012345678\nITEM DESCRIPTION QTY UNIT PRICE AMOUNT\n980012345 Member's Mark Rotisserie Chicken 1 ${d}4.98 ${d}4.98\n980012346 Member's Mark Large Eggs 24 ct 2 ${d}9.84 ${d}19.68\nTotal ${d}24.66").map { it.short() })
+        // Without item numbers.
+        assertEquals(
+            listOf("milk 2 x 1 gal 3.12", "banana 1 x 6 1.38", "soy-sauce 1 x 15 fl oz 3.28"),
+            rows("Your Walmart receipt\nItem Qty Price Total\nGreat Value Whole Milk 1 gal 2 \$3.12 \$6.24\nBananas 6 \$0.23 \$1.38\nKikkoman Soy Sauce 15 fl oz 1 \$3.28 \$3.28\nTotal \$10.90").map { it.short() },
+        )
+    }
+
+    @Test fun linesInPieces() {
+        val want = listOf("milk 1 x 1 gal 3.12", "banana 1 x 2.4 lb 1.4", "black-bean 4 x 15 oz 0.86", "- 1 x 1 5.97 (Not food)")
+        assertEquals(want, rows("Walmart\nST# 00001 OP# 000001 TE# 01 TR# 00001\nGV WHL MLK\n007874235187 F\n3.12 O\nBANANAS\n000000004011\n2.42 lb @ 1 lb /0.58\n1.40 O\nGV BLK BEANS\n007874237155 F\n4 AT 1 FOR 0.86\n3.44 O\nCLRX WIPES\n004460001593\n5.97 X\nSUBTOTAL\n13.93\nTOTAL\n13.93").map { it.short() })
+        assertEquals(want, rows("Walmart\nIn-store purchase\nDec 22, 2026\nGV WHL MLK\n\$3.12\nBANANAS\n\$1.40\n2.42 lb\nGV BLK BEANS\nQty 4\n\$3.44\nCLRX WIPES\n\$5.97\nSubtotal\n\$13.93").map { it.short() })
+    }
 }
