@@ -80,6 +80,9 @@ adb install -r -g "$APK" || { warn "The APK didn't install"; exit 0; }
 adb push "$HERE/setup.csv" /sdcard/Download/setup.csv > /dev/null
 python3 -c "import PIL" 2> /dev/null || pip install --quiet pillow > /dev/null 2>&1
 python3 "$HERE/receipt.py" "$OUT/receipt.png" && adb push "$OUT/receipt.png" /sdcard/Download/receipt.png > /dev/null
+python3 -c "from PIL import Image; import sys; Image.open(sys.argv[1]).save(sys.argv[2], resolution=180)" "$OUT/receipt.png" "$OUT/receipt.pdf" && adb push "$OUT/receipt.pdf" /sdcard/Download/order.pdf > /dev/null
+adb push "$OUT/receipt.png" /sdcard/Pictures/Screenshot_1.png > /dev/null
+adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1
 adb logcat -c
 
 # ---- first start, and a setup file ---------------------------------------------------------------
@@ -305,9 +308,14 @@ find "^Save to Photos$"
 tap "^Save to Photos$" 1 3
 shot 62-label-saved
 note "Pictures of labels: $(adb shell ls -l '"/sdcard/Pictures/Kitchen Confidential/"' 2> /dev/null | grep -c png)"
-dump; tap "^Send$" -1 5
-shot 63-send-the-page
-back 2; back 2
+dump; tap "^Send$" 1 5
+shot 63-send-the-labels
+# To this app itself: what pictures shared from any other app look like when they arrive.
+tap "^Kitchen Confidential$" 1 5
+shot 63b-shared-pictures
+dump
+note "Pictures shared to the app: $(texts 12)"
+tap "^My kitchen$" 1 4
 ID=$(kitchen | python3 -c "import json,sys; print(next((p['id'] for p in json.load(sys.stdin)['packs'] if p.get('meal')), ''))" 2> /dev/null)
 note "Leftovers: $(kitchen | python3 -c "import json,sys; print([(p['label'], p['n'], p['place'], p.get('made')) for p in json.load(sys.stdin)['packs'] if p.get('meal')])" 2> /dev/null)"
 send "KITCHEN CONFIDENTIAL
@@ -357,7 +365,6 @@ tap "^Done$|^OK$|Accept|Confirm" 1 5
 shot 70-location
 back 2; back 2
 tap "^Kitchen$" -1 3
-back 1
 tap "^Pantry$" 1 3
 shot 71-pantry
 tap "^Spice cabinet$" 1 3
@@ -380,6 +387,36 @@ B=$(packs)
 tap "^Add [0-9]+ to the kitchen$" 1 4
 shot 76-receipt-added
 note "Receipt: $B, then $(packs)"
+# the same as a PDF, as a screenshot that's picked, and with the camera (which sees no receipt here)
+tap "^More$" -1 3
+tap "^From a receipt$" 1 3
+tap "^Open a file$" 1 5
+pick "^order.pdf$" 14
+shot 76b-pdf
+dump
+note "From a PDF: $(texts 14)"
+back 2
+tap "^More$" -1 3
+tap "^From a receipt$" 1 3
+tap "^Choose screenshots$" 1 6
+shot 76c-picker
+tap "^Photo taken on|^Screenshot|^Photo" 1 2
+tap "^Add|^Done|^Select" -1 14
+shot 76d-screenshot
+dump
+note "From a screenshot: $(texts 14)"
+back 2
+tap "^More$" -1 3
+tap "^From a receipt$" 1 3
+tap "^Photograph a paper receipt$" 1 8
+tap "Shutter|shutter|Take photo" 1 4
+tap "^Done$|^OK$|Accept|Confirm" 1 5
+shot 76e-photo
+tap "^Read it$" 1 8
+shot 76f-nothing-found
+dump
+note "A photo without a receipt: $(texts 14)"
+back 2
 send "Order details
 Delivered on Dec 26
 Great Value Whole Milk, 128 fl oz
@@ -542,6 +579,23 @@ shot 42-dark-recipe
 adb shell input keyevent KEYCODE_HOME; sleep 4
 note "Backup: $(adb shell ls -l /data/data/$PKG/files/auto/ 2> /dev/null | tail -1)"
 
+# ---- larger letters, as set in the phone's settings ----------------------------------------------------------
+adb shell cmd uimode night no
+adb shell settings put system font_scale 1.3; sleep 4
+tap "^Kitchen$" -1 3
+shot 43-large-kitchen
+tap "^Recipes$" -1 5
+adb shell input tap 400 1300; sleep 4
+shot 44-large-recipe
+tap "^Start cooking$" 1 4
+shot 45-large-cooking
+back 2; back 2
+tap "^More$" -1 3; tap "^Convert amounts$" 1 3
+shot 46-large-converter
+back 2
+adb shell settings put system font_scale 1.0; sleep 3
+alive "larger letters"
+
 # ---- installed over an older version ------------------------------------------------------------------------
 if [ -f "$OLD" ]; then
   adb shell cmd uimode night no
@@ -583,6 +637,7 @@ Braise 3 hours."
   field "pot roast"
   sleep 4
   shot 92-recipes-after-update
+  tap "^With swaps$" 1 3
   dump
   note "Recipes after the update: $(texts 40 | grep -oE "Pot Roast[^|]*.[^|]*" | head -2 | tr '\n' ' ')"
   alive "the update"
