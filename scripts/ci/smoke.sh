@@ -371,6 +371,29 @@ tap "^Spice cabinet$" 1 3
 shot 72-spot
 tap "^Pantry$" 1 2
 note "Kitchen now: $(packs)"
+# The same setup file again, now with locations in it: what's here already is left out, and only learns where it's kept.
+python3 - "$HERE/setup.csv" "$OUT/spots.csv" <<'PY'
+import csv, sys
+rows = list(csv.DictReader(open(sys.argv[1])))
+names = list(rows[0]) + ([] if 'spot' in rows[0] else ['spot'])
+for r in rows: r['spot'] = {'pantry': 'Tall cabinet', 'fridge': 'Fridge door'}.get(r['place'], '')
+w = csv.DictWriter(open(sys.argv[2], 'w', newline=''), names); w.writeheader(); w.writerows(rows)
+PY
+adb push "$OUT/spots.csv" /sdcard/Download/spots.csv > /dev/null
+tap "^More$" -1 3
+find "^Use a setup file$"; tap "^Use a setup file$" 1 3
+tap "^Open the file$" 1 5
+pick "^spots.csv$"
+shot 72b-setup-again
+dump
+note "The same file with locations: $(texts 24)"
+if sees "^Untick all$"; then tap "^Untick all$" 1 2; fi
+shot 72c-only-locations
+B=$(packs)
+tap "^Set the locations$" 1 4
+shot 72d-locations-set
+note "Locations from a file: $B, then $(packs); $(kitchen | python3 -c "import json,sys; k=json.load(sys.stdin); n={s['id']: s['name'] for s in k['spots']}; import collections; print(dict(collections.Counter(n.get(p.get('spot'), '-') for p in k['packs'])))" 2> /dev/null)"
+alive "the locations from a file"
 
 # ---- a receipt: a picture, then an order as text ------------------------------------------------------------------
 tap "^More$" -1 3
