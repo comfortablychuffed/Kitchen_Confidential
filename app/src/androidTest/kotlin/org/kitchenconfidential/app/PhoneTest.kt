@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.test.platform.app.InstrumentationRegistry
@@ -14,8 +16,10 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -69,6 +73,90 @@ class PhoneTest {
         assertEquals(text, 8.0, d.servings!!, 0.0)
         assertEquals(text, 3, d.steps.size)
         assertEquals(listOf("cornmeal", "flour", "baking-powder", "egg", "milk", "butter"), Card.of("x", Cook.parse(d.cook()), "mine", Core.foods).needs.map { it.foods.first() })
+    }
+
+    // ---- receipts and labels -----------------------------------------------------------------
+
+    private val today = Days.of(java.time.LocalDate.of(2026, 12, 27))
+
+    private fun file(b: Bitmap): File = File.createTempFile("test", ".jpg", phone.targetContext.cacheDir).also { f -> f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 80, it) } }
+
+    private fun foods(lines: List<String>): List<String> =
+        Receipts.rows(Receipts.read(lines, today), Kitchen(), Core.foods, today) { _, _ -> null }.map { (it.food?.key ?: "-") + " " + it.count + (it.out?.let { o -> " ($o)" } ?: "") }
+
+    @Test fun aPhotoOfAPaperReceipt() {
+        val lines = Samples.register.trimIndent().lines()
+        val b = Bitmap.createBitmap(1500, 220 + lines.size * 62, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        c.drawColor(Color.rgb(196, 188, 176)) // the counter
+        c.rotate(1.2f, b.width / 2f, b.height / 2f) // nobody holds a phone quite straight
+        c.drawRect(190f, 40f, 1310f, b.height - 40f, Paint().apply { color = Color.rgb(250, 249, 246) })
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(58, 56, 60); typeface = Typeface.MONOSPACE; textSize = 38f }
+        val columns = Regex("^(.*?) (\\d{12}\\S*(?: F)?)(?: (.*))?$")
+        lines.forEachIndexed { i, l ->
+            val y = 130f + i * 62f
+            val m = columns.find(l)
+            if (m == null) c.drawText(l, 230f, y, p) else {
+                c.drawText(m.groupValues[1], 230f, y, p)
+                c.drawText(m.groupValues[2], 600f, y, p)
+                val price = m.groupValues[3]
+                c.drawText(price, 1270f - p.measureText(price), y, p)
+            }
+        }
+        val read = runBlocking { Reader.picture(file(b)) }
+        assertEquals(read.joinToString("\n"), listOf("heavy-cream 1", "black-bean 4", "banana 1", "onion 1", "- 1 (Not food)", "tomato-sauce 2"), foods(read))
+        assertEquals("Walmart", Receipts.read(read, today).store)
+    }
+
+    private val delivered = listOf("milk 1", "black-bean 4", "banana 1", "spinach 1", "greek-yogurt 2", "- 1 (Not food)", "- 1 (Not food)", "tomato 1", "short-pasta 1 (Didn't come)", "short-pasta 1", "cilantro 1 (Didn't come)")
+
+    /** One scrolling screenshot of a whole order: 1080 dots wide and several screens tall. */
+    @Test fun aTallScreenshotOfAnOrder() {
+        val lines = Samples.delivery.trimIndent().lines()
+        val b = Bitmap.createBitmap(1080, 200 + lines.size * 84, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        c.drawColor(Color.WHITE)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(46, 47, 50); textSize = 39f }
+        val gray = Paint().apply { color = Color.rgb(226, 230, 236) }
+        lines.forEachIndexed { i, l ->
+            val y = 140f + i * 84f
+            if (l.startsWith("Qty")) c.drawRect(40f, y - 130f, 200f, y + 20f, gray) // the product's picture
+            // Names that don't fit go on on the next line.
+            c.drawText(if (l.length > 42) l.take(42).substringBeforeLast(' ') else l, 240f, y, p)
+            if (l.length > 42) c.drawText(l.substring(l.take(42).substringBeforeLast(' ').length).trim().take(44), 240f, y + 42f, p)
+        }
+        val read = runBlocking { Reader.picture(file(b)) }
+        assertEquals(read.joinToString("\n"), delivered, foods(read))
+    }
+
+    @Test fun anOrderSavedAsAPdf() {
+        val lines = Samples.delivery.trimIndent().lines()
+        val f = File.createTempFile("order", ".pdf", phone.targetContext.cacheDir)
+        val doc = PdfDocument()
+        lines.chunked(40).forEachIndexed { n, l ->
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(612, 792, n + 1).create())
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 10.5f }
+            l.forEachIndexed { i, x -> page.canvas.drawText(x, 60f, 60f + i * 17f, p) }
+            doc.finishPage(page)
+        }
+        f.outputStream().use { doc.writeTo(it) }
+        doc.close()
+        val read = Receipts.join(runBlocking { Reader.pdf(f) })
+        assertEquals(read.joinToString("\n"), delivered, foods(read))
+    }
+
+    @Test fun aPrintedLabelScansBack() {
+        val l = Label("a1b2c3d4-e5f", "Slow Cooker White Chicken Chili with Green Chiles", Amt(3.0, U.SERVING), today, today + 90, true, listOf("chicken breast", "white beans", "chicken broth", "green chiles", "onion", "garlic", "cumin"))
+        for (size in LabelSize.entries) {
+            val b = LabelArt.draw(phone.targetContext, l, size)
+            assertEquals((size.wide * 300).toInt(), b.width)
+            // As printed, and as small as a phone sees it from an arm's length.
+            assertEquals(size.name, l, Label.read(scan(b)!!.text))
+            val far = Bitmap.createScaledBitmap(b, b.width * 5 / 9, b.height * 5 / 9, true)
+            assertEquals("$size from afar", l, Label.read(scan(far)!!.text))
+        }
+        val pdf = LabelArt.pdf(List(5) { LabelArt.draw(phone.targetContext, l, LabelSize.MEDIUM) }, LabelSize.MEDIUM)
+        assertEquals("%PDF", String(pdf, 0, 4))
     }
 
     private fun open(html: String): PageReader.Page {

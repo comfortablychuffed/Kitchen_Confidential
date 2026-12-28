@@ -197,7 +197,8 @@ data class Amt(val n: Double, val u: U) {
     override fun toString(): String = show()
 
     fun show(): String {
-        val l = u.label(n)
+        // 1.03 cans are shown as "1", so they're "1 can".
+        val l = if (Num.show(n) == "1") u.one else u.label(n)
         return if (l.isEmpty()) Num.show(n) else "${Num.show(n)} $l"
     }
 

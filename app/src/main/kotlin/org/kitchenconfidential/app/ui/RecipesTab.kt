@@ -171,8 +171,8 @@ fun span(minutes: Int): String = if (minutes < 60) "$minutes min" else if (minut
 @Composable
 private fun AddSheet(onFile: () -> Unit, onClose: () -> Unit) {
     val nav = LocalNav.current
-    ModalBottomSheet(onClose, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
+    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
             Text("Add a recipe", style = MaterialTheme.typography.headlineSmall)
             Item("Search recipes online", "Or browse Budget Bytes, RecipeTin Eats and Skinnytaste here and tap Save", Ic.Web, onClick = { onClose(); nav.go(Page.Online()) })
             Item("Type, paste or photograph one", "A cookbook page, a card, a message", Ic.Edit, onClick = { onClose(); nav.go(Page.Write()) })

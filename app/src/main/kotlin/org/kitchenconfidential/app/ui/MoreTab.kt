@@ -50,7 +50,7 @@ fun MoreTab() {
             Section("Filling the kitchen")
             Item("From a receipt", "A photo, or an order from Walmart or Sam's Club", Ic.Receipt, onClick = { nav.go(Page.FromReceipt()) })
             Item("AI prompts", "To have ChatGPT, Claude or Gemini make a food list or a recipe for this app", Ic.Robot, onClick = { nav.go(Page.AiPrompts()) })
-            Item("Use a setup file", "Made for you from a video of your shelves", Ic.File, onClick = { nav.go(Page.SetupHelp()) })
+            Item("Use a setup file", "Open a list that was made from a video of your shelves", Ic.File, onClick = { nav.go(Page.SetupHelp()) })
             Item("The basics", "Spices, baking, condiments, to tick off", Ic.List, onClick = { nav.go(Page.Staples()) })
             Item("Locations", k.spots.filter { !it.whole }.let { l -> if (l.isEmpty()) "Pictures of your shelves, and what's on them" else l.take(3).joinToString(", ") { it.name } + if (l.size > 3) " and ${l.size - 3} more" else "" }, Ic.Shelves, onClick = { nav.go(Page.Places()) })
             Item("Save the kitchen as a list", "A spreadsheet file, the same format", Ic.Save, onClick = { save.launch("kitchen-${Days.date(today)}.csv") })

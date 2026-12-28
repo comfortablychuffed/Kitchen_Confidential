@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # Runs the app on an Android emulator in CI and goes through it the way a person would: fill the
-# kitchen from a setup file, look a barcode up, open recipes, make one, shop, review the week.
+# kitchen from a setup file, look a barcode up, open recipes, cook one step by step, print a label
+# for what's left, add a receipt, shop, review the week, and install this version over an older one.
 # First the tests of core/ run on the phone too. It reports what it saw: notes on the run's page,
 # and in the run's log the app's own log, Android's crash log, and screenshots (base64 JPEGs
 # between "=====SHOT name=====" and "=====END=====").
 # It never fails the run: an emulator isn't a phone, so it informs, it doesn't block a release.
-#   bash scripts/ci/smoke.sh app.apk [online]
-# With "online" it also searches for recipes, opens a recipe site and saves from it.
+#   OLD=older.apk bash scripts/ci/smoke.sh app.apk [online]
+# With "online" it also searches for recipes, opens a recipe site and saves from it. OLD is the
+# version to update from, signed with the same key.
 set +e
 APK="$1"
 ONLINE="$2"
@@ -47,6 +49,15 @@ tap() {
 field() { dump; local hit; hit=$(python3 "$HERE/ui.py" field "$OUT/ui.xml" "${2:-1}") || { warn "No text box for \"$1\""; return 1; }; read -r x y _ <<< "$hit"; adb shell input tap "$x" "$y"; sleep 1; adb shell input text "$(echo "$1" | sed 's/ /%s/g')"; sleep 1; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep "${1:-1}"; }
 down() { adb shell input swipe 540 1700 540 700 300; sleep 1; }
+up() { for _ in 1 2 3; do adb shell input swipe 540 700 540 1900 200; done; sleep 1; }
+# scrolls down until it's on the screen
+find() { for _ in 1 2 3 4 5 6; do dump; sees "$1" && return 0; down; done; return 1; }
+# text shared from another app (without single quotes in it)
+send() { adb shell am start -a android.intent.action.SEND -t text/plain -n $PKG/.MainActivity --es android.intent.extra.TEXT "'$1'" > /dev/null; sleep "${2:-4}"; }
+# picks a file in the phone's file chooser
+pick() { dump; sees "$1" || { tap "Show roots" 1 2; tap "^Downloads?$" 1 3; }; tap "$1" 1 "${2:-5}"; }
+kitchen() { adb shell cat /data/data/$PKG/files/kitchen.json 2> /dev/null; }
+packs() { kitchen | python3 -c "import json,sys; k=json.load(sys.stdin); print(len(k['packs']), 'packages,', len(k.get('spots', [])), 'spots,', sum(len(n) for n in k.get('notes', {}).values()), 'notes')" 2> /dev/null; }
 alive() { adb shell pidof $PKG > /dev/null || { warn "The app stopped after: $1"; adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 6; }; }
 
 echo "::group::Setting up"
@@ -67,6 +78,8 @@ fi
 
 adb install -r -g "$APK" || { warn "The APK didn't install"; exit 0; }
 adb push "$HERE/setup.csv" /sdcard/Download/setup.csv > /dev/null
+python3 -c "import PIL" 2> /dev/null || pip install --quiet pillow > /dev/null 2>&1
+python3 "$HERE/receipt.py" "$OUT/receipt.png" && adb push "$OUT/receipt.png" /sdcard/Download/receipt.png > /dev/null
 adb logcat -c
 
 # ---- first start, and a setup file ---------------------------------------------------------------
@@ -80,9 +93,7 @@ sees "Kitchen" || { warn "The app never came up: $(texts 10)"; adb logcat -d | t
 tap "Use a setup file" 1 3
 shot 01b-setup-help
 tap "^Open the file$" 1 5
-dump
-sees "^setup.csv$" || { tap "Show roots" 1 2; tap "^Downloads?$" 1 3; }
-tap "^setup.csv$" 1 5
+pick "^setup.csv$"
 shot 02-setup-file
 dump
 note "Setup file: $(texts 8)"
@@ -93,8 +104,26 @@ note "Kitchen: $(texts 24)"
 alive "the setup file"
 sees "Ground turkey|Leftovers|Produce" || { warn "The kitchen didn't fill"; GIVEUP=1; }
 
-# ---- one item --------------------------------------------------------------------------------------
 tap "^Not now$" 1 2
+
+# ---- folding, and the other orders -------------------------------------------------------------------
+tap "^Produce$" 1 2
+shot 03c-one-folded
+tap "^Fold all$" 1 2
+shot 03d-all-folded
+tap "^Unfold all$" 1 2
+tap "^By type$" 1 2
+tap "^By date, soonest first$" 1 2
+shot 03e-by-date
+dump
+note "By date: $(texts 24)"
+tap "^By date$" 1 2
+tap "^By location$" 1 2
+shot 03f-by-location
+tap "^By location$" 1 2
+tap "^By type of food$" 1 2
+
+# ---- one item --------------------------------------------------------------------------------------
 tap "^Search$" 1 1
 field "turkey"
 shot 03b-search
@@ -156,7 +185,7 @@ dump
 note "After: $(python3 "$HERE/ui.py" texts "$OUT/ui.xml" | grep -E "Took out|Undo" | tr '\n' '|')"
 alive "making a recipe"
 tap "^Favorite$" 1 1
-for _ in 1 2 3; do adb shell input swipe 540 700 540 1900 200; done; sleep 1
+up
 dump; if sees "missing on the grocery list|Put it on the grocery list"; then tap "missing on the grocery list|Put it on the grocery list" 1 2; shot 17-missing; fi
 back 2
 
@@ -196,7 +225,7 @@ tap "^Kitchen$" -1 2
 adb shell am start -n $PKG/.MainActivity --es open review > /dev/null; sleep 3
 shot 22-review
 back 1
-adb shell am start -a android.intent.action.SEND -t text/plain -n $PKG/.MainActivity --es android.intent.extra.TEXT "'Weeknight Chili
+send "Weeknight Chili
 Serves 6
 Ingredients
 1 lb ground beef
@@ -205,8 +234,7 @@ Ingredients
 2 tsp chili powder
 Directions
 Brown the beef with the shallots.
-Add the rest and simmer 30 minutes.'" > /dev/null
-sleep 4
+Add the rest and simmer 30 minutes."
 shot 23-pasted
 dump
 note "Shared text: $(texts 20)"
@@ -214,8 +242,220 @@ tap "^Save$" -1 4
 shot 24-saved
 dump
 note "Saved: $(texts 24)"
-dump; if sees "missing on the grocery list|Put it on the grocery list"; then tap "missing on the grocery list|Put it on the grocery list" 1 2; shot 25-missing; fi
-back 1
+
+# ---- servings, units, and what went bad ------------------------------------------------------------------
+tap "^More servings$" 1 1; tap "^More servings$" 1 1
+tap "^Units$" 1 1
+shot 50-units
+tap "^All in grams$" 1 2
+shot 51-grams
+dump
+note "For 8, in grams: $(texts 30)"
+tap "^Grams$" 1 1; tap "^As written$" 1 2
+tap "black beans" 1 3
+shot 52-ingredient
+dump
+note "Black beans: $(texts 30)"
+tap "^Went bad$" 1 2
+shot 53-went-bad
+dump
+note "After one went bad: $(texts 24)"
+back 2
+
+# ---- cooking it, step by step -------------------------------------------------------------------------------
+tap "^Start cooking$" 1 4
+shot 54-cooking
+dump
+note "Cooking: $(texts 40)"
+tap "ground beef" 1 1
+find "^Done with step 1$"
+tap "^Done with step 1$" 1 3
+shot 55-step-2
+tap "^Add a note$" 1 2
+field "Less chili powder next time"
+shot 56-note
+tap "^Save$" -1 2
+back 2; back 2
+shot 57-on-the-stove
+dump
+note "Above the tabs: $(texts 60 | grep -oE "Weeknight Chili.Step[^|]*" | head -1)"
+adb shell am force-stop $PKG; sleep 1; adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 6
+dump
+note "Still there after the app was closed: $(texts 60 | grep -oE "Weeknight Chili.Step[^|]*" | head -1)"
+tap "^Step 2 of 2$" 1 4
+shot 58-back-at-it
+tap "^Done with step 2$" 1 3
+shot 59-all-done
+alive "cooking"
+
+# ---- leftovers, and their label -------------------------------------------------------------------------------
+tap "^Made it$" -1 3
+find "^Servings left$"; down
+tap "^More$" 1 1; tap "^More$" 1 1; tap "^More$" 1 1
+find "^Containers$"
+tap "^More$" -1 1
+find "^Make a label to print$"
+dump; tap "^Make a label to print$" 1 2
+shot 60-leftovers
+tap "Take it out of the kitchen|^Done$" -1 6
+shot 61-labels
+dump
+note "Labels: $(texts 24)"
+find "^Save to Photos$"
+tap "^Save to Photos$" 1 3
+shot 62-label-saved
+note "Pictures of labels: $(adb shell ls -l '"/sdcard/Pictures/Kitchen Confidential/"' 2> /dev/null | grep -c png)"
+dump; tap "^Send$" -1 5
+shot 63-send-the-page
+back 2; back 2
+ID=$(kitchen | python3 -c "import json,sys; print(next((p['id'] for p in json.load(sys.stdin)['packs'] if p.get('meal')), ''))" 2> /dev/null)
+note "Leftovers: $(kitchen | python3 -c "import json,sys; print([(p['label'], p['n'], p['place'], p.get('made')) for p in json.load(sys.stdin)['packs'] if p.get('meal')])" 2> /dev/null)"
+send "KITCHEN CONFIDENTIAL
+Weeknight Chili
+2 servings
+Made 2026-12-28
+#$ID"
+shot 64-label-found
+back 2
+send "KITCHEN CONFIDENTIAL
+Grandmas Lasagna
+4 servings
+Made 2026-12-20
+Use by 2027-03-20
+Frozen
+With: ground beef, lasagna noodles, ricotta, tomato sauce
+#from-elsewhere"
+shot 65-label-new
+tap "^Add it to the kitchen$" 1 4
+shot 66-label-added
+back 2
+alive "the labels"
+
+# ---- where things are kept -----------------------------------------------------------------------------------
+tap "^More$" -1 3
+find "^Locations$"; tap "^Locations$" 1 3
+shot 67-locations
+tap "^Add a location$" 1 2
+field "spice cabinet"
+shot 68-new-location
+tap "^Add$" -1 3
+tap "^Put things here$" 1 3
+tap "^All of them$" 1 1
+shot 69-put-things-here
+tap "^Done$" -1 3
+tap "^Take a picture$" 1 8
+tap "Shutter|shutter|Take photo" 1 4
+tap "^Done$|^OK$|Accept|Confirm" 1 5
+shot 70-location
+back 2; back 2
+tap "^Kitchen$" -1 3
+tap "^Pantry$" 1 3
+shot 71-pantry
+tap "^Spice cabinet$" 1 3
+shot 72-spot
+tap "^Pantry$" 1 2
+note "Kitchen now: $(packs)"
+
+# ---- a receipt: a picture, then an order as text ------------------------------------------------------------------
+tap "^More$" -1 3
+tap "^From a receipt$" 1 3
+shot 73-receipt
+tap "^Open a file$" 1 5
+pick "^receipt.png$" 14
+shot 74-receipt-read
+dump
+note "From a picture: $(texts 50)"
+down
+shot 75-receipt-more
+B=$(packs)
+tap "^Add [0-9]+ to the kitchen$" 1 4
+shot 76-receipt-added
+note "Receipt: $B, then $(packs)"
+send "Order details
+Delivered on Dec 26
+Great Value Whole Milk, 128 fl oz
+Qty 1
+\$2.97
+Great Value Large White Eggs, 18 Count
+Qty 2
+\$7.24
+\$3.62 ea
+Bounty Paper Towels, 6 Double Rolls
+Qty 1
+\$15.94
+Fresh Cilantro Bunch, Each
+Qty 1
+\$0.87
+Subtotal
+\$27.02" 6
+shot 77-order
+dump
+note "An order as text: $(texts 40)"
+back 2; back 1
+alive "the receipts"
+
+# ---- what an AI app gives back ---------------------------------------------------------------------------------------
+send "Here is your list:
+\`\`\`csv
+name,counts_as,size,count,left,place,spot,expires,opened,note,price,store
+Kikkoman Soy Sauce,soy sauce,15 oz,1,half,fridge,fridge door,,yes,,,
+Thai Kitchen Coconut Milk,coconut milk,13.66 oz,2,,pantry,,,,,2.48,Walmart
+\`\`\`
+Let me know!"
+shot 78-list-from-ai
+dump
+note "A list from an AI app: $(texts 24)"
+back 2
+send "Two recipes:
+\`\`\`
+---
+title: Garlic Butter Shrimp
+servings: 4
+time: 15 minutes
+meal: dinner
+---
+
+Get out @shrimp{1%lb}, @butter{3%tbsp}, @garlic{4%cloves}(minced), @lemon{1}.
+
+Melt the butter and cook the garlic for a minute.
+
+Add the shrimp and cook until pink. Squeeze the lemon over them.
+
+---
+title: Simple Rice
+servings: 4
+meal: side
+---
+
+Get out @rice{1%cup}, @water{2%cups}, @salt{}.
+
+Boil the water with the salt.
+
+Add the rice, cover, and cook on low for 18 minutes.
+\`\`\`"
+shot 79-recipes-from-ai
+dump
+note "Recipes from an AI app: $(texts 24)"
+back 2
+
+# ---- the tools under More -----------------------------------------------------------------------------------------------
+tap "^More$" -1 3
+tap "^Convert amounts$" 1 3
+shot 80-converter
+tap "^All-purpose flour$" 1 2
+shot 81-converter-flour
+dump
+note "A cup of flour: $(texts 50)"
+back 2
+tap "^AI prompts$" 1 3
+shot 82-prompts-food
+tap "^A recipe$" 1 2
+shot 83-prompts-recipe
+back 2
+tap "^How to use this app$" 1 3
+tap "^Adding a receipt$" 1 2
+shot 84-guide
+back 2
 
 # ---- a backup file, written and read back --------------------------------------------------------------
 tap "^More$" -1 2
@@ -228,10 +468,8 @@ tap "^(SAVE|Save)$" -1 6
 shot 26-backup-on
 F=$(adb shell "ls -l '/sdcard/Download/Kitchen Confidential backup.zip'" 2>&1 | tail -1)
 note "Backup file: $F"
-tap "Open a backup" 1 5
-dump
-sees "Kitchen Confidential backup.zip" || { tap "Show roots" 1 2; tap "^Downloads?$" 1 3; }
-tap "^Kitchen Confidential backup.zip$" 1 5
+find "Open a backup"; tap "Open a backup" 1 5
+pick "^Kitchen Confidential backup.zip$"
 shot 27-restore
 dump
 note "Restore: $(texts 40 | grep -oE "The backup has[^|]*")"
@@ -296,13 +534,57 @@ shot 42-dark-recipe
 adb shell input keyevent KEYCODE_HOME; sleep 4
 note "Backup: $(adb shell ls -l /data/data/$PKG/files/auto/ 2> /dev/null | tail -1)"
 
+# ---- installed over an older version ------------------------------------------------------------------------
+if [ -f "$OLD" ]; then
+  adb shell cmd uimode night no
+  adb uninstall $PKG > /dev/null
+  adb install -r -g "$OLD" > /dev/null || warn "The older version didn't install"
+  adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 14
+  tap "Use a setup file" 1 3
+  tap "^Open the file$" 1 5
+  pick "^setup.csv$"
+  tap "Add 4[0-9] to the kitchen" 1 4
+  send "Pot Roast
+Serves 8
+Ingredients
+3 lb chuck roast
+4 carrots
+Directions
+Braise 3 hours."
+  tap "^Save$" -1 4
+  B=$(packs)
+  adb shell input keyevent KEYCODE_HOME; sleep 4
+  V=$(adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' \r')
+  adb install -r "$APK" > /dev/null || warn "It didn't install over the older version"
+  adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 14
+  shot 90-updated
+  dump
+  note "Update: $V with $B, then $(adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' \r') with $(packs). On screen: $(texts 12)"
+  tap "^Save a backup$" 1 5
+  dump
+  note "Backup's name: $(texts 60 | grep -oE "Kitchen Confidential [^|]*zip" | head -1)"
+  tap "^(SAVE|Save)$" -1 6
+  shot 91-update-saved
+  F=$(adb shell ls /sdcard/Download | grep -E "Confidential 0" | tr -d '\r' | head -1)
+  adb pull "/sdcard/Download/$F" "$OUT/before.zip" > /dev/null 2>&1
+  note "In that backup: $(python3 -c "import zipfile,json,sys; z=zipfile.ZipFile('$OUT/before.zip'); k=json.loads(z.read(next(n for n in z.namelist() if n.endswith('.json')))); print(len(k['packs']), 'packages;', [n for n in z.namelist()][:6])" 2>&1 | tail -1)"
+  adb shell am force-stop $PKG; adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 6
+  dump
+  sees "Updated to" && warn "It asks again after the backup was saved"
+  tap "^Recipes$" -1 6
+  field "pot roast"
+  shot 92-recipes-after-update
+  alive "the update"
+else
+  echo "No older version to update from"
+fi
+
 crashes=$(adb logcat -d -b crash | grep -c "FATAL EXCEPTION")
 if [ "$crashes" = "0" ]; then note "No crashes"; else warn "$crashes crash(es): see Android's crash log in the run log"; fi
 echo "::group::The app's log"; applog | tail -80; echo "::endgroup::"
 echo "::group::Android's crash log"; adb logcat -d -b crash | tail -150; echo "::endgroup::"
 echo "::group::Android's log about the app"; adb logcat -d | grep -iE "kitchenconf|StrictMode|Choreographer.*Skipped|mlkit|ANR in" | tail -80; echo "::endgroup::"
 
-python3 -c "import PIL" 2> /dev/null || pip install --quiet pillow > /dev/null 2>&1
 while read -r n; do
   python3 - "$OUT/$n.png" "$OUT/$n.jpg" <<'PY' || continue
 import sys

@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: write
+  actions: read # to get an older version of the app, and try updating from it
 
 concurrency:
   group: ${{ github.ref }}
@@ -186,8 +187,17 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # Kept by GitHub until the end of March 2027. After that this part of the walk-through is skipped.
+      - name: Version 0.1.0, to try updating from it
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 52177772143 --repo "$GITHUB_REPOSITORY" --name kitchen-confidential-0.1.0 --dir old && ls -l old
+
       - name: Run the app on the emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          OLD: old/kitchen-confidential-0.1.0.apk
         with:
           api-level: 34
           target: google_apis

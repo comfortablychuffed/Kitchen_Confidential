@@ -92,7 +92,8 @@ fun SwapSheet(ing: Ing, wanted: Need, amount: String, times: Double, choice: Cho
 /** How good a swap is, how much of it to use, and what to look out for. */
 private fun about(s: Swap, here: List<String>, self: String?, book: FoodBook): String {
     val part = s.parts.singleOrNull()
-    val how = if (part != null && part.ratio != 1.0) "Use ${Num.show(part.ratio)} times as much" else null
+    // "0.03 times as much" bouillon helps nobody; its note says how much.
+    val how = if (part != null && part.ratio != 1.0 && part.ratio >= 0.2) "Use ${Num.show(part.ratio)} times as much" else null
     val safe = here.firstNotNullOfOrNull { SwapBook.safeTemp(book, it) }?.takeIf { it != self?.let { x -> SwapBook.safeTemp(book, x) } }
     val risk = here.flatMap { book[it]?.allergens.orEmpty() }.distinct().filter { a -> self == null || a !in book[self]?.allergens.orEmpty() }
     return listOfNotNull(
